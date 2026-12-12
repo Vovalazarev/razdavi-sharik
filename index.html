@@ -8,6 +8,7 @@
 :root{--bg:#f4f1ea;--card:#fff;--ink:#222;--mut:#777;--line:#d8d3c6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#232323;--ink:#eee;--mut:#999;--line:#3a3a3a}}
 :root[data-theme="dark"]{--bg:#161616;--card:#232323;--ink:#eee;--mut:#999;--line:#3a3a3a}
+:root[data-theme="light"]{--bg:#f4f1ea;--card:#fff;--ink:#222;--mut:#777;--line:#d8d3c6}
 html,body{margin:0;min-height:100%;width:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{min-height:100vh;min-height:100dvh}
 .wrap{box-sizing:border-box;width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
@@ -889,9 +890,24 @@ function openProfileEditor(){
  };
  document.getElementById('profileBack').onclick=setup;
 }
+function getThemeChoice(){try{return localStorage.getItem('krugi3_theme')||'system';}catch(e){return 'system';}}
+function applyTheme(choice){
+ const value=['light','dark','system'].includes(choice)?choice:'system';
+ try{localStorage.setItem('krugi3_theme',value);}catch(e){}
+ if(value==='system')document.documentElement.removeAttribute('data-theme');
+ else document.documentElement.setAttribute('data-theme',value);
+ return value;
+}
+applyTheme(getThemeChoice());
 function openGameSettings(){
+ const theme=getThemeChoice();
  ov.className='ov show';
- ov.innerHTML='<h2>⚙️ Настройки</h2><div class="panelnote">Звуковые параметры</div><button id="settingsMusic">'+(A.music()?'🎵 Музыка: включена':'🎵 Музыка: выключена')+'</button><button id="settingsSound">'+(A.sound()?'🔊 Звуки: включены':'🔇 Звуки: выключены')+'</button><div class="panelnote">Управление и режим игры настраиваются в меню новой игры.</div><button class="alt" id="settingsAccount">👤 Аккаунт</button><button class="alt" id="settingsProfile">🪪 Редактор профиля</button><button class="alt" id="settingsBack">Назад</button>';
+ ov.innerHTML='<h2>⚙️ Настройки</h2><div class="panelnote">🎨 Тема оформления</div><div class="row" style="width:min(100%,560px)"><button class="alt" id="themeLight">☀️ Светлая</button><button class="alt" id="themeDark">🌙 Тёмная</button><button class="alt" id="themeSystem">📱 Системная</button></div><div class="panelnote" id="themeInfo">Выбрано: '+(theme==='light'?'светлая':theme==='dark'?'тёмная':'системная')+' тема</div><div class="panelnote">Звуковые параметры</div><button id="settingsMusic">'+(A.music()?'🎵 Музыка: включена':'🎵 Музыка: выключена')+'</button><button id="settingsSound">'+(A.sound()?'🔊 Звуки: включены':'🔇 Звуки: выключены')+'</button><div class="panelnote">Управление и режим игры настраиваются в меню новой игры.</div><button class="alt" id="settingsAccount">👤 Аккаунт</button><button class="alt" id="settingsProfile">🪪 Редактор профиля</button><button class="alt" id="settingsBack">Назад</button>';
+ const markTheme=()=>{const v=getThemeChoice();['Light','Dark','System'].forEach(k=>document.getElementById('theme'+k).classList.toggle('on',v===k.toLowerCase()));document.getElementById('themeInfo').textContent='Выбрано: '+(v==='light'?'светлая':v==='dark'?'тёмная':'системная')+' тема';};
+ document.getElementById('themeLight').onclick=()=>{applyTheme('light');markTheme();};
+ document.getElementById('themeDark').onclick=()=>{applyTheme('dark');markTheme();};
+ document.getElementById('themeSystem').onclick=()=>{applyTheme('system');markTheme();};
+ markTheme();
  document.getElementById('settingsMusic').onclick=()=>{const v=A.music();document.getElementById('settingsMusic').textContent=v?'🎵 Музыка: включена':'🎵 Музыка: выключена';document.getElementById('mus').textContent=v?'🎵':'🎵✕';};
  document.getElementById('settingsSound').onclick=()=>{const v=A.sound();document.getElementById('settingsSound').textContent=v?'🔊 Звуки: включены':'🔇 Звуки: выключены';document.getElementById('snd').textContent=v?'🔊':'🔇';};
  document.getElementById('settingsAccount').onclick=showAccountWelcome;
