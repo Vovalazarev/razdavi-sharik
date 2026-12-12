@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Раздави шарик</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#222;--mut:#777;--line:#d8d3c6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#232323;--ink:#eee;--mut:#999;--line:#3a3a3a}}
+:root[data-theme="dark"]{--bg:#161616;--card:#232323;--ink:#eee;--mut:#999;--line:#3a3a3a}
+html,body{margin:0;min-height:100%;width:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;min-height:100dvh}
+.wrap{box-sizing:border-box;width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
+.field{flex:1;min-height:220px;max-height:min(68vh,760px);aspect-ratio:1/1;width:min(100%,68vh);align-self:center}
+@media (max-width:600px){.wrap{gap:8px;padding-left:12px;padding-right:12px}.field{width:min(100%,68vh);max-height:68vh}}
+/* Меню и кастомизация открываются поверх всего экрана, а не внутри маленького игрового поля. */
+.ov{position:fixed;inset:0;z-index:1000;box-sizing:border-box;width:100vw;height:100vh;height:100dvh;min-height:100dvh;border-radius:0;padding:calc(24px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start}
+.ov.show{display:flex}.ov h2{font-size:clamp(22px,5vw,30px)}
+.ov input{width:min(92%,420px);box-sizing:border-box;padding:12px;font-size:16px}
+.ov .arenaCard{max-width:560px;box-sizing:border-box}
+.ov>button,.ov>.row{max-width:560px;width:min(100%,560px)}
+.ov.after{position:fixed;inset:0;justify-content:flex-end;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+h1{font-size:20px;margin:0;text-align:center}
+.score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-weight:600;font-size:15px}
+#status{text-align:center;color:var(--mut);min-height:22px}
+.field{position:relative;width:100%;aspect-ratio:1/1;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--card);text-align:center;padding:16px;overflow:auto}
+.ov.show{display:flex}.ov.after{background:transparent;pointer-events:none;justify-content:flex-end}.ov.after button{pointer-events:auto}
+.ov h2{margin:0;font-size:22px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 22px;background:var(--ink);color:var(--bg);cursor:pointer}
+button:disabled{opacity:.35}button.alt{background:transparent;color:var(--ink);border:2px solid var(--line);padding:8px 16px}
+button.alt.on{border-color:var(--ink)}.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.ctrl{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.hint{font-size:13px;color:var(--mut);text-align:center}
+.shop{display:none;flex-direction:column;gap:6px}.shop.show{display:flex}.shopt{text-align:center;font-weight:600}
+.bg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bg button{padding:8px 6px;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bg button small{font-weight:400;color:var(--mut);font-size:12px}.panelnote{font-size:13px;color:var(--mut);text-align:center}.arenaCard{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;text-align:left}.arenaCard strong{display:block}.arenaCard small{color:var(--mut)}.bg button.own:disabled{opacity:1;border-color:var(--ink)}
+.ov input{font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);width:70%;text-align:center}
+.sw{width:40px;height:40px;padding:0!important;border-radius:50%!important;font-size:22px}.sw.on{border-color:var(--ink)!important;box-shadow:0 0 0 2px var(--ink)}
+label.ph{cursor:pointer;font-weight:600;border-radius:12px}
+
+/* Полноэкранный интерфейс для телефонов */
+html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;min-height:100dvh}
+.wrap{box-sizing:border-box;width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
+.field{flex:1;min-height:220px;max-height:min(68vh,760px);width:min(100%,68vh);aspect-ratio:1/1;align-self:center}
+.ov{position:fixed;inset:0;z-index:1000;box-sizing:border-box;width:100vw;height:100vh;height:100dvh;min-height:100dvh;border-radius:0;padding:calc(24px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start}
+.ov.show{display:flex}
+.ov h2{font-size:clamp(22px,5vw,30px)}
+.ov input{width:min(92%,420px);box-sizing:border-box;padding:12px;font-size:16px}
+.ov .arenaCard{max-width:560px;box-sizing:border-box}
+.ov>button,.ov>.row{max-width:560px;width:min(100%,560px)}
+.ov.after{position:fixed;inset:0;justify-content:flex-end;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.ov.after button{pointer-events:auto}
+@media (max-width:600px){.wrap{gap:8px}.field{width:min(100%,68vh);max-height:68vh}}
+\n
+/* Исправление: игровая арена всегда квадратная и не растягивается flex-контейнером. */
+.wrap{align-items:stretch}
+.field{flex:0 0 auto!important;box-sizing:border-box;width:min(100%,calc(100vw - 24px))!important;height:auto!important;max-height:none!important;aspect-ratio:1/1!important;align-self:center}
+.field canvas{width:100%;height:100%;display:block}
+
+
+/* Секретный лабораторный журнал: состаренная бумага, заметки и разворот */
+.bookIcon{font-size:23px;min-width:48px;padding:9px 13px!important}
+.ov.bookOverlay{background:radial-gradient(ellipse at center,#49331f 0%,#21170f 100%);color:#f4e7c7;justify-content:flex-start;padding:14px 12px 22px}
+.bookHeading{width:min(100%,900px);display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f2dfb6;font-family:Georgia,serif}
+.bookHeading h2{font-family:Georgia,serif;letter-spacing:1px;text-shadow:0 2px 4px #000;margin:0}
+.bookSub{font:italic 12px Georgia,serif;color:#d5bd8d;text-align:center}
+.bookSpread{width:min(100%,900px);display:grid;grid-template-columns:1fr 1fr;gap:0;filter:drop-shadow(0 12px 18px #0009)}
+.bookLeaf{position:relative;box-sizing:border-box;min-height:430px;padding:22px 17px 26px;color:#382819;background:radial-gradient(ellipse at 15% 15%,#fff4d5aa,transparent 42%),radial-gradient(ellipse at 85% 80%,#9c6b3344,transparent 38%),linear-gradient(135deg,#f3e5c4,#d8c092 55%,#ead8b0);border:2px solid #9b7541;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.bookLeaf:first-child{border-radius:12px 0 0 12px;border-right:5px solid #8b6037}
+.bookLeaf:last-child{border-radius:0 12px 12px 0;border-left:2px dashed #a98250}
+.bookLeaf:before{content:"";position:absolute;inset:8px;border:1px solid #8e673b77;pointer-events:none}
+.bookLeaf:after{content:"";position:absolute;left:14px;right:14px;bottom:17px;height:22px;border-bottom:2px solid #98734444;border-radius:50%;pointer-events:none}
+.bookLeaf>*{position:relative;z-index:1}
+.bookSmall{font:italic 11px Georgia,serif;color:#765532;letter-spacing:.4px}
+.bookStamp{align-self:flex-end;border:2px double #a34b35;color:#a34b35;padding:4px 7px;transform:rotate(-8deg);font:700 10px Georgia,serif;opacity:.8}
+.bookTitle{font:26px Georgia,serif;line-height:1.08;margin:0;border-bottom:3px solid #a64b36;padding-bottom:7px;width:100%;text-align:left}
+.bookTag{font:700 12px Georgia,serif;color:#a34331}
+.bookSketch{align-self:center;font-size:64px;filter:drop-shadow(2px 4px 2px #4b321c66);padding:8px}
+.bookStory{font:14px/1.45 Georgia,serif;text-align:left}
+.bookQuote{font:italic 14px/1.4 Georgia,serif;color:#654522;border-left:3px solid #a34b35;padding-left:9px}
+.bookNotes{font:11px/1.35 Georgia,serif;color:#765638;align-self:stretch}
+.bookNotes b{color:#9c4533}
+.bookWhisper{position:absolute;z-index:0!important;left:7%;right:auto;top:auto;bottom:43px;width:43%;transform:rotate(-11deg) skewX(-14deg);font:900 10px/1.25 Georgia,serif;letter-spacing:1.4px;text-align:left;color:#68451f;opacity:.28;filter:blur(.25px);pointer-events:none;user-select:none;word-break:break-word}
+.bookCatalog{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}
+.bookTile{border:1px solid #a17a4d;background:#e9d5adbb;border-radius:5px;padding:8px 5px;min-height:75px;color:#382819;text-align:center;font:12px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.bookTile span:first-child{font-size:24px}
+.bookTile small{font-size:10px;color:#855c35}
+.bookComing{border:1px dashed #9d4938;background:#e4c9a0;color:#9b4434;text-align:center;padding:7px;font:700 11px Georgia,serif;letter-spacing:1px;align-self:stretch;transform:rotate(-1deg)}
+.bookNav{width:min(100%,900px);display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.bookNav button,.bookTomes button{min-width:90px}
+.bookTomes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:min(100%,900px)}
+.bookTomes button{background:#4a301c;color:#f3dfb7;border:1px solid #b28a53;font:700 12px Georgia,serif}
+.bookTomes button.on{background:#a04a32;border-color:#e0b875;box-shadow:0 0 0 2px #d5ad70}
+.bookPage.flip-next{animation:bookNext .24s ease both}.bookPage.flip-prev{animation:bookPrev .24s ease both}
+@keyframes bookNext{0%{transform:perspective(700px) rotateY(0);opacity:1}50%{transform:perspective(700px) rotateY(-8deg);opacity:.7}100%{transform:perspective(700px) rotateY(0);opacity:1}}
+@keyframes bookPrev{0%{transform:perspective(700px) rotateY(0);opacity:1}50%{transform:perspective(700px) rotateY(8deg);opacity:.7}100%{transform:perspective(700px) rotateY(0);opacity:1}}
+@media(max-width:600px){.bookSpread{grid-template-columns:1fr 1fr}.bookLeaf{min-height:410px;padding:18px 10px 24px;gap:8px}.bookTitle{font-size:21px}.bookStory{font-size:12px}.bookQuote{font-size:12px}.bookSketch{font-size:48px}.bookSmall{font-size:9px}.bookStamp{font-size:8px}.bookNotes{font-size:10px}.bookNav button{min-width:76px;padding:8px 10px}.bookTomes button{min-width:0;flex:1;padding:9px 7px}}
+/* Отдельный интерфейс режима Boss Fight */
+body.boss-mode .wrap>h1,body.boss-mode #sc,body.boss-mode #status,body.boss-mode #shop,body.boss-mode .hint,body.boss-mode #menu,body.boss-mode #mus,body.boss-mode #snd,body.boss-mode #boss{display:none!important}
+body.boss-mode .wrap{justify-content:center;gap:12px}
+#bossExitLive{display:none}
+body.boss-mode #bossExitLive{display:block;position:fixed;z-index:1100;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));width:auto;max-width:calc(100vw - 20px);padding:10px 14px;background:#333;color:#fff;border:2px solid #fff;border-radius:12px;font-weight:700;box-shadow:0 2px 12px #0005}
+/* Центрированная компоновка интерфейса */
+.wrap{
+  align-items:center;
+  width:100%;
+  max-width:760px;
+  margin-inline:auto;
+}
+.wrap > h1,
+.wrap > .score,
+.wrap > #status,
+.wrap > .shop,
+.wrap > .ctrl,
+.wrap > .hint{
+  width:100%;
+  max-width:680px;
+  box-sizing:border-box;
+  text-align:center;
+}
+.score{justify-content:center;align-items:center;gap:6px 18px;}
+#status{align-self:center;text-align:center;}
+.field{
+  align-self:center!important;
+  flex:0 0 auto!important;
+  width:min(100%, min(68vh, 600px))!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:1/1!important;
+  margin-inline:auto;
+}
+.shop{align-items:center;text-align:center;}
+.shop > *{max-width:600px;}
+.ctrl{justify-content:center;align-items:center;}
+.hint{margin-inline:auto;line-height:1.45;}
+body.boss-mode{--bg:#161616;--card:#222;--ink:#eee;--mut:#999;--line:#858585;background:#161616;color:#eee}
+body.boss-mode .field{background:#222}
+/* Настоящая тряска всего игрового поля в финальной фазе */
+@keyframes bossFieldShake{0%{transform:translate(0,0) rotate(0)}15%{transform:translate(-5px,3px) rotate(-.35deg)}30%{transform:translate(5px,-3px) rotate(.35deg)}45%{transform:translate(-4px,-2px) rotate(-.25deg)}60%{transform:translate(4px,3px) rotate(.25deg)}75%{transform:translate(-3px,1px)}100%{transform:translate(0,0) rotate(0)}}
+.field.boss-shake{animation:bossFieldShake .12s linear infinite;}
+/* Сенсорное управление шариком во всех битвах с боссами */
+#bossFightControls{display:none;position:fixed;z-index:1190;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom,0px));align-items:flex-end;justify-content:space-between;padding:8px 14px;pointer-events:none;box-sizing:border-box}
+#bossFightControls button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:#242424;color:#fff;border:2px solid #fff;border-radius:13px;box-shadow:0 2px 8px #0007;font-weight:900}
+#bossFightControls .bossPad{text-align:center}
+#bossFightControls .bossPad>button{width:54px;height:48px;font-size:21px}
+#bossFightControls .bossPad div{display:flex;gap:5px;margin-top:5px}
+#bossFightControls .bossPad div button{width:54px;height:50px;font-size:20px}
+#bossFightControls #bossFire{width:76px;height:76px;border-radius:50%;font-size:27px;background:#8e1717;border-color:#ffb0a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#bossFightControls #bossFire small{font-size:10px}
+#bossFightControls button:active{transform:scale(.94);filter:brightness(1.35)}
+@media(min-width:700px){#bossFightControls{left:50%;right:auto;width:min(600px,95vw);transform:translateX(-50%)}}
+
+/* Управление тестовой финальной фазой Boss Fight */
+#bossControls{display:none;position:fixed;z-index:1200;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom,0px));justify-content:center;gap:8px;padding:6px;pointer-events:none}
+#bossControls button{pointer-events:auto;min-width:64px;padding:12px 15px;background:#242424;color:#fff;border:2px solid #fff;border-radius:14px;box-shadow:0 2px 8px #0005;touch-action:none}
+#bossControls button:active{transform:scale(.94);background:#a22}
+/* Вкладки категорий достижений */
+.achievementTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:min(100%,560px);margin:4px 0 2px}
+.achievementTab{min-width:0;padding:9px 2px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:clamp(10px,2.8vw,13px);line-height:1.2}
+.achievementTab strong{display:block;font-size:18px;margin-bottom:3px}
+.achievementTab.active{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.achievementTab .tabCount{display:block;font-size:10px;opacity:.8;margin-top:3px}
+.achievementEmpty{width:min(100%,560px);padding:22px 12px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);box-sizing:border-box}
+@media(max-width:600px){
+  .wrap{padding-left:12px;padding-right:12px;gap:8px;}
+  .field{width:min(100%, min(68vh, 600px))!important;}
+  .score{justify-content:center;}
+}
+
+
+/* Декоративные пометки учёного распределены по полям, не перекрывают основное содержимое */
+.bookLeaf:first-child:after{content:"АРХИВ · НАБЛЮДЕНИЕ · НЕ КОПИРОВАТЬ";left:auto;right:10px;bottom:12px;width:42%;height:auto;border:0;font:8px Georgia,serif;letter-spacing:1px;color:#865d35;opacity:.62;transform:rotate(-5deg);text-align:right}
+.bookLeaf:last-child:after{content:"ЛАБ. ЖУРНАЛ / СЕКТОР 07";left:12px;right:auto;bottom:12px;width:45%;height:auto;border:0;font:8px Georgia,serif;letter-spacing:1px;color:#865d35;opacity:.62;transform:rotate(4deg)}
+.bookLeaf:before{background:radial-gradient(circle at 8% 18%,#9c4b3520 0 2px,transparent 3px),radial-gradient(circle at 91% 29%,#68451f20 0 1px,transparent 2px),radial-gradient(circle at 15% 82%,#9c4b3520 0 2px,transparent 3px);pointer-events:none}
+.bookLeaf .bookSmall:after{content:"  ✎";color:#a34b35;opacity:.65}
+.bookLeaf .bookStamp{position:absolute;top:46px;right:18px}
+.bookLeaf .bookWhisper{top:auto;bottom:44px;left:8%;right:auto;width:40%;text-align:left}
+.bookLeaf:last-child .bookWhisper{left:auto;right:8%;width:38%;bottom:48px;text-align:right;transform:rotate(8deg) skewX(12deg)}
+.bookLeaf .bookNotes{margin-top:auto;padding-bottom:12px}
+.bookLeaf .bookStory{max-width:100%}
+.bookLeaf .bookQuote{max-width:92%;margin-left:4px}
+.bookLeaf .bookSketch{margin:0 auto}
+.bookLeaf .bookTag{padding:2px 8px;border-bottom:1px dashed #a34b3588;transform:rotate(-1deg)}
+/* Игровые подтверждения и подписи — крупно и строго по центру в нижней безопасной зоне */
+.wrap>.ctrl{position:fixed;z-index:950;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(96vw,680px);max-width:680px;box-sizing:border-box;display:flex;justify-content:center;align-items:center;gap:8px;padding:8px 10px;border:1px solid #8886;border-radius:18px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 4px 18px #0003;backdrop-filter:blur(8px)}
+.wrap>#status{position:fixed;z-index:949;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(94vw,650px);box-sizing:border-box;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--card) 95%,transparent);color:var(--ink);font-size:clamp(14px,3.8vw,17px);font-weight:700;line-height:1.35;text-align:center;box-shadow:0 2px 12px #0002}
+#ok{min-width:132px;min-height:54px;padding:13px 24px;font-size:19px;font-weight:800;touch-action:manipulation}
+.wrap>.ctrl button{min-height:46px;touch-action:manipulation}
+body.boss-mode .wrap>.ctrl{display:flex}
+body.boss-mode .wrap>#status{display:block!important}
+body.boss-mode .wrap>.hint{display:none}
+body.boss-mode .wrap>.ctrl #ok{min-width:min(70vw,240px);font-size:20px}
+#bossControls{bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:10px;padding:8px 10px}
+#bossControls button{min-width:70px;min-height:58px;padding:13px 16px;font-size:16px;font-weight:800}
+#bossExitLive{font-size:14px;min-height:46px}
+#ov.show{align-items:center;justify-content:center;text-align:center}
+#ov.show>button,#ov.show>.arenaCard{margin-inline:auto}
+#ov.show #go,#ov.show #bossStart,#ov.show #bossBack{min-height:54px;font-size:18px;padding:13px 26px}
+#ov.show .panelnote,#ov.show>div{text-align:center;line-height:1.4}
+@media(max-width:600px){
+ .wrap>.ctrl{gap:5px;padding:6px 7px;width:calc(100vw - 16px)}
+ .wrap>.ctrl button{padding:10px 11px;min-height:48px;font-size:14px}
+ #ok{min-width:112px;min-height:54px;font-size:18px}
+ .wrap>#status{bottom:calc(70px + env(safe-area-inset-bottom,0px));font-size:14px;padding:8px 10px}
+ #bossControls{gap:6px}
+ #bossControls button{min-width:58px;min-height:56px;padding:10px 11px;font-size:14px}
+ .bookLeaf .bookWhisper{font-size:8px;width:42%;bottom:37px}
+ .bookLeaf:first-child:after,.bookLeaf:last-child:after{font-size:7px}
+}
+
+/* Разнообразные архивные печати и рукописные пометки на каждой странице */
+.bookStamp{z-index:3!important;max-width:48%;white-space:normal;text-align:center;box-shadow:0 1px 2px #5b321b22}
+.bookStamp.stamp-0{border:3px double #9b4030;color:#9b4030;border-radius:50%;padding:8px 6px;transform:rotate(-13deg);font-size:9px}
+.bookStamp.stamp-1{border:1px dashed #476b50;color:#476b50;transform:rotate(7deg);background:#d8dfb755}
+.bookStamp.stamp-2{border:3px solid #a14b35;color:#a14b35;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);transform:rotate(-5deg);letter-spacing:1px}
+.bookStamp.stamp-3{border:2px dotted #72518a;color:#72518a;border-radius:4px 12px 4px 12px;transform:rotate(11deg);background:#e5d7eb55}
+.bookStampRight{position:absolute!important;top:auto!important;right:17px;bottom:66px;align-self:auto;font-size:9px;padding:5px 8px;opacity:.68}
+.bookMarginNote{position:absolute!important;z-index:2!important;left:7px;top:48%;width:15px;writing-mode:vertical-rl;transform:rotate(180deg);font:8px/1.25 Georgia,serif;letter-spacing:1px;color:#8b573b;opacity:.68;text-align:center;pointer-events:none}
+.bookMarginNote.margin-1{left:auto;right:7px;top:30%;transform:none;color:#587052}
+.bookMarginNote.margin-2{left:9px;top:68%;color:#8d4939;transform:rotate(7deg)}
+.bookMarginNote.margin-3{left:auto;right:8px;top:62%;transform:rotate(180deg);color:#70538a}
+.bookLeaf:first-child .bookStamp{top:43px!important;right:15px!important}
+.bookLeaf:last-child .bookStampRight{bottom:74px}
+.bookLeaf:nth-child(2) .bookStampRight{transform:rotate(8deg)}
+.bookLeaf .bookSketch:after{content:"рис. "+(attr(data-figure));}
+.bookLeaf .bookStory:before{content:"✎ ";color:#a34b35;font-size:12px}
+@media(max-width:600px){.bookStamp{font-size:8px!important;padding:4px 5px!important}.bookStampRight{right:10px;bottom:57px}.bookMarginNote{font-size:7px}}
+
+/* Анимация случайных карточек магазина */
+.shop .bg button{transform-origin:center;animation:bonusDeal .48s cubic-bezier(.2,.8,.25,1) both}
+.shop .bg button:nth-child(1){animation-delay:.02s}
+.shop .bg button:nth-child(2){animation-delay:.10s}
+.shop .bg button:nth-child(3){animation-delay:.18s}
+.shop .bg button:nth-child(4){animation-delay:.26s}
+@keyframes bonusDeal{0%{opacity:0;transform:translateY(18px) rotateY(85deg) scale(.82)}65%{opacity:1;transform:translateY(-3px) rotateY(-8deg) scale(1.03)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
+.shop .bg button.card-buying{animation:bonusBuy .34s ease-in forwards!important;pointer-events:none}
+@keyframes bonusBuy{0%{transform:scale(1);filter:brightness(1)}45%{transform:scale(1.08);filter:brightness(1.65)}100%{transform:scale(.72) rotateY(75deg);opacity:0;filter:brightness(1.8)}}
+/* Во время листания журнал полностью скрывается на одну секунду */
+.bookTurnStage{width:min(90vw,520px);height:min(62vh,360px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#f2dfb6;font:italic 16px Georgia,serif;perspective:1000px}
+.bookTurnVisual{position:relative;width:min(78vw,360px);height:min(46vw,230px);min-height:145px;transform-style:preserve-3d;animation:fullBookTurn 1s ease-in-out both}
+.bookTurnVisual:before,.bookTurnVisual:after{content:"";position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(110deg,#f3e5c4,#d8c092 65%,#ead8b0);border:2px solid #9b7541;box-shadow:0 10px 24px #0008}
+.bookTurnVisual:before{left:0;border-radius:12px 0 0 12px;border-right:5px solid #8b6037}
+.bookTurnVisual:after{right:0;border-radius:0 12px 12px 0;border-left:2px dashed #a98250}
+@keyframes fullBookTurn{0%{transform:rotateY(0) scale(1);opacity:1}22%{transform:rotateY(-22deg) scale(.94);opacity:.85}48%{transform:rotateY(-88deg) scale(.82);opacity:0}52%{transform:rotateY(88deg) scale(.82);opacity:0}78%{transform:rotateY(22deg) scale(.94);opacity:.85}100%{transform:rotateY(0) scale(1);opacity:1}}
+
+
+/* Dedicated Boss Fight bonus shop, independent from regular and mini-game shops */
+#bossShop{display:none;position:fixed;z-index:1150;top:calc(58px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(94vw,560px);box-sizing:border-box;padding:10px;background:rgba(18,18,22,.96);color:#fff;border:2px solid #d34b4b;border-radius:15px;box-shadow:0 8px 28px #0008;gap:7px}
+#bossShop.show{display:flex}
+#bossShop .shopt{font-weight:900;color:#ffd9a0}
+#bossShop .bg{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#bossShop .bg button{min-width:0;padding:8px 5px;background:#28282e;color:#fff;border:1px solid #b94a4a;border-radius:11px;font-size:clamp(11px,3vw,14px);line-height:1.15}
+#bossShop .bg button small{color:#ffd36b;font-weight:800;font-size:12px}
+#bossShop .panelnote{color:#ddd;font-size:11px}
+#bossLivesHud{display:none;position:fixed;z-index:1180;left:50%;transform:translateX(-50%);bottom:calc(94px + env(safe-area-inset-bottom,0px));width:min(94vw,560px);box-sizing:border-box;padding:6px 8px;background:rgba(15,15,18,.94);border:1px solid #aaa;border-radius:12px;color:#fff;gap:5px;flex-wrap:wrap;justify-content:center;font:700 12px system-ui;pointer-events:none}
+body.boss-mode #bossLivesHud{display:flex}
+#bossLivesHud .lifeChip{padding:4px 7px;border-radius:8px;background:#333;border:1px solid #666;white-space:nowrap}
+#bossLivesHud .lifeChip.dead{opacity:.55;border-color:#a33;color:#ff9b9b}
+@media(max-width:420px){#bossShop{top:calc(55px + env(safe-area-inset-top,0px));padding:7px}#bossShop .bg button{padding:6px 4px}#bossLivesHud{font-size:10px;bottom:calc(92px + env(safe-area-inset-bottom,0px));}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Раздави шарик</h1><div class="score" id="sc"></div><div id="status"></div>
+<div class="field"><canvas id="c" width="600" height="600"></canvas><div class="ov show" id="ov"></div></div>
+<div class="shop" id="shop"></div><div id="bossShop" class="shop"></div><div id="bossLivesHud" aria-live="polite"></div>
+<div class="ctrl"><button id="ok" disabled>Готово</button><button class="alt" id="menu">Меню</button><button class="alt" id="mus">🎵</button><button class="alt" id="snd">🔊</button><button class="alt" id="boss">😡 Boss Fight</button></div>
+<button id="bossExitLive" class="alt" type="button">← Выйти из Boss Fight</button>
+<div id="bossFightControls" aria-label="Управление шариком">
+  <div class="bossPad">
+    <button data-bmove="up" aria-label="Вверх">▲</button>
+    <div><button data-bmove="left" aria-label="Влево">◀</button><button data-bmove="down" aria-label="Вниз">▼</button><button data-bmove="right" aria-label="Вправо">▶</button></div>
+  </div>
+  <button id="bossFire" aria-label="Стрелять">🔥<small>ОГОНЬ</small></button>
+</div>
+<div id="bossControls"><button id="bossLeft">◀</button><button id="bossJump">⬆ ПРЫЖОК</button><button id="bossBreak">💥 ЛОМАТЬ</button><button id="bossRight">▶</button></div>
+<div class="hint">Тапни, чтобы поставить шарик, и потяни пальцем в сторону полёта. Кто угадал направление и попал в чужой шарик, тот его давит и получает очко и монету 🪙. Перед «Готово» можно купить в магазине бонусы на этот раунд. Если два шарика попали друг в друга, это ничья.</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ov=document.getElementById('ov'),ok=document.getElementById('ok'),st=document.getElementById('status'),sc=document.getElementById('sc'),shopEl=document.getElementById('shop'),bossShopEl=document.getElementById('bossShop'),bossLivesHud=document.getElementById('bossLivesHud');
+const COL=['#e2553f','#2f7fd6','#2e9e5b','#9b59d0'],R=28,BIGR=42;
+const BON=[{k:'big',ic:'🔵',nm:'Большой шар',c:2,chance:35},{k:'sh',ic:'🛡',nm:'Щит',c:3,chance:5},{k:'x2',ic:'⭐',nm:'Двойное очко',c:4,chance:15},{k:'peek',ic:'👁',nm:'Подглядеть',c:2,chance:25},{k:'drill',ic:'🔩',nm:'Бур',c:3,chance:20}];
+// Взвешенный шанс выпадения карточек; суммарный шанс = 100%.
+function rollBonus(){let r=Math.random()*100;for(const o of BON){r-=o.chance;if(r<0)return o;}return BON[BON.length-1];}
+function rollBonusSet(count=4){const result=[];for(let i=0;i<count;i++){let pool=BON.filter(o=>result.filter(x=>x.k===o.k).length<2);let total=pool.reduce((n,o)=>n+o.chance,0),r=Math.random()*total;let picked=pool[pool.length-1];for(const o of pool){r-=o.chance;if(r<0){picked=o;break;}}result.push(picked);}return result;}
+let cfg={n:2,bot:[false,true,true,true],obs:true,smart:true,evt:true,physics:'classic',names:['','','',''],skin:[0,1,2,3],pu:[null,null,null,null]},n=2,WIN=3,obsL=[],evt=null,fx=[],IM=[];
+const ARENAS=[{id:'forest',name:'Лесная',icon:'🌳',desc:'Зелёная поляна, листья и кустики',speed:1,cost:0,bg:'#dcebd5'},{id:'lava',name:'Лавовая',icon:'🔥',desc:'Красно-оранжевые светящиеся трещины · скольжение ×0,75',speed:.75,cost:20,bg:'#351b1b'},{id:'ice',name:'Ледяная',icon:'❄️',desc:'Голубой лёд и снежинки · скольжение ×1,30',speed:1.30,cost:25,bg:'#d9f0fa'},{id:'space',name:'Космическая',icon:'🌌',desc:'Тёмно-синий космос, звёзды и неон · ×1,15',speed:1.15,cost:30,bg:'#101b3d'},{id:'classic',name:'Обычная',icon:'⚪',desc:'Классическое поле из первой версии · скорость ×1,0',speed:1.0,cost:0,bg:null}];
+let bossCoins=0,cheatUnlockAll=false;
+// Supabase setup: public project URL + anon/publishable key only. Never put service_role/secret keys in HTML.
+const SUPABASE_URL='https://xmnzcmvjqolhgqygboxc.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_jPJ1ptgaX6zkJ_ReoMi7Tg_K9LRbatj';
+const SUPABASE_CONFIGURED=!SUPABASE_URL.includes('YOUR-PROJECT')&&!SUPABASE_ANON_KEY.includes('YOUR_');
+let sb=null, accountMode='guest', cloudSaveTimer=null, cloudLoading=false;
+if(SUPABASE_CONFIGURED&&window.supabase?.createClient){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});}
+let profile={wallet:0,earned:0,crushed:0,wins:0,bossWins:[false,false,false,false],bossLastBreath:false,bossNoScratch:false,unlocked:['forest'],arena:'forest',playedArenas:[],unlockedSkins:[0,1,2,3]};
+function saveProfile(){
+ if(accountMode!=='authenticated'||!sb||cloudLoading)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(async()=>{
+  const {data:{user}}=await sb.auth.getUser(); if(!user)return;
+  const safeProfile={...profile,wallet:0};
+  const {error}=await sb.from('game_progress').upsert({user_id:user.id,progress:safeProfile,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)console.warn('Cloud save failed:',error.message);
+ },350);
+}
+function resetGuestProfile(){profile={wallet:0,earned:0,crushed:0,wins:0,bossWins:[false,false,false,false],bossLastBreath:false,bossNoScratch:false,unlocked:['forest'],arena:'forest',playedArenas:[],unlockedSkins:[0,1,2,3]};}
+async function loadProfile(){
+ cloudLoading=true;
+ if(accountMode==='authenticated'&&sb){
+  try{const {data:{user}}=await sb.auth.getUser();if(user){const {data,error}=await sb.from('game_progress').select('progress').eq('user_id',user.id).maybeSingle();if(!error&&data?.progress)profile={...profile,...data.progress};}}
+  catch(e){console.warn('Cloud profile load failed',e);}
+ }else resetGuestProfile();
+ profile.wallet=0;bossCoins=0;profile.bossWins=Array.isArray(profile.bossWins)?profile.bossWins:[false,false,false,false];profile.bossLastBreath=!!profile.bossLastBreath;profile.bossNoScratch=!!profile.bossNoScratch;profile.unlocked=ARENAS.map(a=>a.id);profile.playedArenas=Array.isArray(profile.playedArenas)?profile.playedArenas:[];profile.unlockedSkins=Array.isArray(profile.unlockedSkins)?profile.unlockedSkins:[0,1,2,3];[0,1,2,3].forEach(k=>{if(!profile.unlockedSkins.includes(k))profile.unlockedSkins.push(k);});if(!ARENAS.some(a=>a.id===profile.arena))profile.arena='forest';
+ cloudLoading=false;syncAchievementRewards();
+}
+const arenaNow=()=>ARENAS.find(a=>a.id===profile.arena)||ARENAS[0];
+function achievementList(){return [{name:'Первая победа',desc:'Выиграть первую игру',done:cheatUnlockAll||profile.wins>=1,progress:Math.min(profile.wins,1)+'/1',reward:4},{name:'Богач',desc:'Заработать 100 монет',done:cheatUnlockAll||profile.earned>=100,progress:Math.min(profile.earned,100)+'/100',reward:5},{name:'Разрушитель',desc:'Раздавить 50 шариков',done:cheatUnlockAll||profile.crushed>=50,progress:Math.min(profile.crushed,50)+'/50',reward:6},{name:'Путешественник',desc:'Сыграть хотя бы по одной игре на каждой из 5 арен',done:cheatUnlockAll||ARENAS.every(a=>profile.playedArenas.includes(a.id)),progress:ARENAS.filter(a=>profile.playedArenas.includes(a.id)).length+'/5',reward:7},{name:'Первый охотник',desc:'Победить Злого смайлика',done:cheatUnlockAll||!!profile.bossWins[0],progress:(profile.bossWins[0]?1:0)+'/1'},{name:'Не такой уж простой',desc:'Победить Большого босса',done:cheatUnlockAll||!!profile.bossWins[1],progress:(profile.bossWins[1]?1:0)+'/1'},{name:'Запретная битва',desc:'Победить Запрещённого босса',done:cheatUnlockAll||!!profile.bossWins[2],progress:(profile.bossWins[2]?1:0)+'/1'},{name:'Невозможная победа',desc:'Победить босса НЕВОЗМОЖНЫЙ',done:cheatUnlockAll||!!profile.bossWins[3],progress:(profile.bossWins[3]?1:0)+'/1'},{name:'Уничтожитель боссов',desc:'Победить всех четырёх боссов',done:cheatUnlockAll||profile.bossWins.slice(0,4).every(Boolean),progress:profile.bossWins.slice(0,4).filter(Boolean).length+'/4'},{name:'На последнем дыхании',desc:'Победить Запрещённого босса, имея ровно 1 HP',done:cheatUnlockAll||!!profile.bossLastBreath,progress:(profile.bossLastBreath?1:0)+'/1'},{name:'Не царапины',desc:'Победить босса НЕВОЗМОЖНЫЙ, не получив ни одного попадания',done:cheatUnlockAll||!!profile.bossNoScratch,progress:(profile.bossNoScratch?1:0)+'/1'}];}
+function syncAchievementRewards(){if(!Array.isArray(profile.unlockedSkins))profile.unlockedSkins=[0,1,2,3];if(!cheatUnlockAll)achievementList().forEach(a=>{if(a.reward!==undefined&&a.done&&!profile.unlockedSkins.includes(a.reward))profile.unlockedSkins.push(a.reward);});saveProfile();}
+function openAchievements(active='easy'){syncAchievementRewards();const list=achievementList();const groups=[{id:'easy',name:'Лёгкие',roman:'I',color:'#287a45'},{id:'normal',name:'Нормальные',roman:'II',color:'#477b9d'},{id:'medium',name:'Средние',roman:'III',color:'#9a762d'},{id:'hard',name:'Сложные',roman:'IV',color:'#a44832'},{id:'legendary',name:'Легендарные',roman:'V',color:'#7445a1'}];const level={ 'Первая победа':'easy','Богач':'normal','Разрушитель':'medium','Путешественник':'hard','Первый охотник':'easy','Не такой уж простой':'medium','Запретная битва':'legendary','Уничтожитель боссов':'legendary','На последнем дыхании':'legendary','Не царапины':'legendary' };let h='<h2>🏆 Достижения</h2><div class="panelnote">Выполняй задания и получай уникальные скины шариков!</div><div class="achievementTabs" role="tablist" aria-label="Сложность достижений">';groups.forEach(g=>{const count=list.filter(a=>level[a.name]===g.id&&a.done).length,total=list.filter(a=>level[a.name]===g.id).length;h+='<button type="button" class="achievementTab '+(active===g.id?'active':'')+'" data-ach-tab="'+g.id+'" role="tab" aria-selected="'+(active===g.id)+'"><strong>'+g.roman+'</strong>'+g.name+'<span class="tabCount">'+count+'/'+total+'</span></button>';});h+='</div>';const shown=list.filter(a=>level[a.name]===active);if(shown.length){shown.forEach(a=>{const skin=SK[a.reward]||{};h+='<div class="arenaCard"><strong>'+(a.done?'🏆 ':'🔒 ')+a.name+'</strong><small>'+a.desc+' · '+a.progress+(a.done?' · Выполнено':'')+'</small>'+(a.reward!==undefined?'<small>Награда: '+(skin.e||'🎨')+' '+(a.done?'Скин открыт':'Новый скин шарика')+'</small>':'')+'</div>';});}else{h+='<div class="achievementEmpty">🔒<br><strong>Пока здесь пусто</strong><br><small>Скоро здесь появятся новые достижения этой сложности!</small></div>';}h+='<div class="panelnote">Всего заработано: '+profile.earned+' 🪙 · Монеты Boss Fight временные: '+bossCoins+' 🪙</div><button id="back">Назад</button>'; ov.className='ov show';ov.innerHTML=h;ov.querySelectorAll('[data-ach-tab]').forEach(b=>b.onclick=()=>openAchievements(b.dataset.achTab));document.getElementById('back').onclick=setup;}
+function openArenas(){let h='<h2>🌍 Локации</h2><div class="panelnote">Все 5 арен уже доступны и случайно выбираются в начале каждой новой игры. Вручную выбирать карту не нужно.</div>';ARENAS.forEach(a=>{h+='<div class="arenaCard"><strong>'+a.icon+' '+a.name+' · участвует в рандоме</strong><small>'+a.desc+'</small></div>';});h+='<button id="back">Назад</button>';ov.className='ov show';ov.innerHTML=h;document.getElementById('back').onclick=setup;}
+const SK=[{c:'#e2553f'},{c:'#2f7fd6'},{c:'#2e9e5b'},{c:'#9b59d0'},{c:'#f2a900',e:'🐱'},{c:'#e66fa8',e:'🐷'},{c:'#555555',e:'💀'},{c:'#27a9b8',e:'🐸'}];
+const nm=i=>cfg.names[i]||((cfg.bot[i]?'Бот ':'Игрок ')+(i+1));
+function skinUnlocked(k){return cheatUnlockAll||k<4||profile.unlockedSkins.includes(k);}
+function applySkins(){for(let i=0;i<4;i++){if(!SK[cfg.skin[i]]||!skinUnlocked(cfg.skin[i]))cfg.skin[i]=i;COL[i]=SK[cfg.skin[i]].c;}}
+function save(){try{localStorage.setItem('krugi2',JSON.stringify({a:cfg.names,s:cfg.skin,p:cfg.pu}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('krugi2')||'null');if(d){cfg.names=d.a||cfg.names;cfg.skin=d.s||cfg.skin;(d.p||[]).forEach((u,i)=>u&&setPhoto(i,u));}}catch(e){}}
+function setPhoto(i,u){cfg.pu[i]=u;if(u){const im=new Image();im.onload=()=>{IM[i]=im;};im.src=u;}else IM[i]=null;save();}
+function cust(){applySkins();let h='<h2>Кастомизация</h2>';
+for(let i=0;i<cfg.n;i++){h+='<div style="width:100%;border-top:1px solid var(--line);padding-top:8px"><input data-nm="'+i+'" maxlength="12" placeholder="'+(cfg.bot[i]?'Бот ':'Игрок ')+(i+1)+'" value="'+(cfg.names[i]||'')+'"><div class="row" style="margin:8px 0">';
+SK.forEach((s,k)=>{const unlocked=skinUnlocked(k);h+='<button class="alt sw'+(cfg.skin[i]===k&&!IM[i]?' on':'')+'" '+(unlocked?'data-i="'+i+'" data-s="'+k+'"':'disabled')+' style="background:'+s.c+'">'+(unlocked?(s.e||''):'🔒')+'</button>';});
+h+='</div><div class="row"><label class="alt ph">📷 Своё фото<input type="file" accept="image/*" data-f="'+i+'" hidden></label>'+(IM[i]?'<button class="alt" data-x="'+i+'">✕ убрать фото</button>':'')+'</div></div>';}
+ov.className='ov show';ov.innerHTML=h+'<button id="go">Готово</button>';
+ov.querySelectorAll('[data-nm]').forEach(e=>e.oninput=()=>{cfg.names[+e.dataset.nm]=e.value.replace(/[<>&"']/g,'').trim();save();});
+ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;cfg.skin[i]=+b.dataset.s;setPhoto(i,null);cust();});
+ov.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{setPhoto(+b.dataset.x,null);cust();});
+ov.querySelectorAll('[data-f]').forEach(f=>f.onchange=()=>{const file=f.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);setPhoto(+f.dataset.f,c.toDataURL('image/jpeg',.8));cust();};im.src=rd.result;};rd.readAsDataURL(file);});
+document.getElementById('go').onclick=setup;}
+const EVN={rain:'🌧 Монетный дождь: всем +1 🪙',x2all:'⭐ Все очки удваиваются',big:'🔵 Шарики стали больше'};
+let score=[],coins=[],bon=[],cardOffers=[],cardBought=[],round=1,turn=0,picks=[],pos=null,drag=false,aim=null,phase='over',anim=0;
+function upd(){sc.innerHTML='';for(let i=0;i<n;i++){const s=document.createElement('span');s.style.color=COL[i];s.textContent=nm(i)+': '+score[i]+' · 🪙'+coins[i];sc.appendChild(s);}const r=document.createElement('span');r.textContent='Раунд '+round;sc.appendChild(r);}
+function ball(x,y,i,a,sx,sy,r){ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.scale(sx||1,sy||1);ctx.fillStyle=COL[i];ctx.beginPath();ctx.arc(0,0,r||R,0,7);ctx.fill();const im=IM[i];if(im&&im.naturalWidth){ctx.clip();const rr=r||R;ctx.drawImage(im,-rr,-rr,rr*2,rr*2);}ctx.restore();if(!sy||sy>.5){ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const em=SK[cfg.skin[i]].e;if(!(IM[i]&&IM[i].naturalWidth)){if(em)ctx.font='30px system-ui';ctx.fillText(em||i+1,x,y+1);}}}
+function ring(x,y,i,r){ctx.setLineDash([]);ctx.globalAlpha=1;ctx.strokeStyle=COL[i];ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+6,0,7);ctx.stroke();}
+function arrow(x,y,dx,dy,col,len){const x2=x+dx*len,y2=y+dy*len,a=Math.atan2(dy,dx);ctx.strokeStyle=col;ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+dx*R,y+dy*R);ctx.lineTo(x2,y2);ctx.moveTo(x2,y2);ctx.lineTo(x2-14*Math.cos(a-.5),y2-14*Math.sin(a-.5));ctx.moveTo(x2,y2);ctx.lineTo(x2-14*Math.cos(a+.5),y2-14*Math.sin(a+.5));ctx.stroke();}
+function clear(){const a=arenaNow();ctx.clearRect(0,0,600,600);if(a.bg){ctx.fillStyle=a.bg;ctx.fillRect(0,0,600,600);}ctx.save();if(a.id==='lava'){ctx.strokeStyle='rgba(255,110,35,.45)';ctx.lineWidth=5;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo((i*83)%600,0);ctx.lineTo((i*83+37)%600,170);ctx.lineTo((i*83+5)%600,310);ctx.stroke();}}else if(a.id==='ice'){ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<34;i++){const x=(i*97+23)%600,y=(i*151+41)%600;ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill();}}else if(a.id==='space'){ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<65;i++){const x=(i*97+23)%600,y=(i*151+41)%600;ctx.fillRect(x,y,2,2);}}else if(a.id==='forest'){ctx.fillStyle='rgba(47,130,55,.18)';for(let i=0;i<18;i++){const x=(i*113+20)%600,y=(i*79+30)%600;ctx.beginPath();ctx.ellipse(x,y,8,3,i*.7,0,Math.PI*2);ctx.fill();}}ctx.restore();}
+function drawObs(){obsL.forEach(o=>{ctx.fillStyle='#888';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fill();ctx.globalAlpha=1;});}
+function drawPlace(){clear();drawObs();const b=bon[turn]||{};if(b.peekPos){ctx.setLineDash([5,6]);ctx.strokeStyle='#888';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.peekPos.x,b.peekPos.y,R,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#888';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',b.peekPos.x,b.peekPos.y);}if(!pos)return;const r=rad(b);ball(pos.x,pos.y,turn,.6,1,1,r);if(b.sh)ring(pos.x,pos.y,turn,r);if(aim)arrow(pos.x,pos.y,aim.x,aim.y,COL[turn],80);}
+function show(html,btn,fn){ov.className='ov show';ov.innerHTML=html+(btn?'<button id="go">'+btn+'</button>':'')+'<button class="alt" id="showMainMenu">← В главное меню</button>';if(btn)document.getElementById('go').onclick=()=>{ov.className='ov';fn();};document.getElementById('showMainMenu').onclick=()=>{A.bossTheme(false);setup();};}
+function renderShop(){if(phase!=='place'){shopEl.className='shop';shopEl.innerHTML='';return;}const b=bon[turn],early=turn>0;const offers=cardOffers[turn]||[],bought=cardBought[turn]||[];let h='<div class="shopt" style="color:'+COL[turn]+'">🎴 Четыре случайные карточки · 🪙 '+coins[turn]+'</div><div class="bg">';offers.forEach((o,idx)=>{const used=bought.includes(idx),noPeek=o.k==='peek'&&!early,dis=used||coins[turn]<o.c||noPeek||(o.k==='drill'&&!obsL.length);h+='<button class="alt'+(used?' own':'')+'" data-card="'+idx+'"'+(dis?' disabled':'')+'>'+o.ic+' '+o.nm+'<small>'+(used?'✓ куплено':(noPeek?'нет чужих шариков':o.c+' 🪙'))+'</small></button>';});h+='</div><div class="panelnote">Можно купить все карточки. Повторные щиты, большие шары и двойные очки складываются.</div>';shopEl.innerHTML=h;shopEl.className='shop show';shopEl.querySelectorAll('[data-card]').forEach(btn=>btn.onclick=()=>buy(+btn.dataset.card));}
+function buy(idx){const offers=cardOffers[turn]||[],o=offers[idx],b=bon[turn],bought=cardBought[turn]||(cardBought[turn]=[]);if(phase!=='place'||!o||bought.includes(idx)||coins[turn]<o.c)return;if(o.k==='peek'&&turn===0)return;if(o.k==='drill'&&!obsL.length)return;const card=shopEl.querySelector('[data-card=\"'+idx+'\"]');if(card){card.classList.add('card-buying');card.disabled=true;}setTimeout(()=>{if(phase!=='place'||bon[turn]!==b||bought.includes(idx)||coins[turn]<o.c)return;if(o.k==='peek'){const p=picks[Math.floor(Math.random()*turn)];if(!p)return;b.peekPos={x:p.x,y:p.y};}coins[turn]-=o.c;bought.push(idx);if(['sh','x2','big','drill'].includes(o.k))b[o.k]=(b[o.k]||0)+1;else b[o.k]=1;A.coin();upd();renderShop();drawPlace();},card?330:0);}
+const BOOK_PAGES=[
+{k:'big',ic:'🔵',name:'Большой шар',cost:'2',chance:'35%',rarity:'Обычное',story:'На полях старого протокола найден рисунок шара, который рос после каждого отражения. Автор не объяснил, почему его тень была больше самого предмета.',quote:'«Размер — лишь первая из загадок».',desc:'Увеличивает размер вашего шарика.',whisper:'БОЛЬШЭ… РАСТИ… НЕ ОСТАНАВЛИВАЙСЯ…'},
+{k:'sh',ic:'🛡️',name:'Щит',cost:'3',chance:'5%',rarity:'Легендарное',story:'Щит обнаружили среди обломков двух комет. В журнале рядом стоит пометка: “Не испытывать на себе”.',quote:'«Один миг защиты способен изменить исход».',desc:'Защищает шарик от одного опасного попадания.',whisper:'НЕ ДАЙ ЕМУ КАСАТЬСЯ ТЕБЯ…'},
+{k:'x2',ic:'⭐',name:'Двойное очко',cost:'4',chance:'15%',rarity:'Очень редкое',story:'В записях говорится о звезде, которая раздваивала каждое своё отражение. На следующей странице почерк резко меняется.',quote:'«Иногда один точный момент стоит двух».',desc:'Удваивает очко за успешное действие в раунде.',whisper:'ОДНО СТАНЕТ ДВУМЯ… ДВА… ДВА…'},
+{k:'peek',ic:'👁️',name:'Подглядеть',cost:'2',chance:'25%',rarity:'Необычное',story:'Неизвестный наблюдатель утверждал, что видел траектории ещё до запуска шаров. Его имя вырвано из переплёта.',quote:'«Знать чуть больше — уже преимущество».',desc:'Позволяет подсмотреть расположение одного из соперников.',whisper:'СМОТРИ ТУДА, ГДЕ ЕГО НЕТ…'},
+{k:'drill',ic:'🔩',name:'Бур',cost:'3',chance:'20%',rarity:'Редкое',story:'Собран из метеоритного металла и детали старой заводной игрушки. На чертеже показано, как он проходит сквозь преграду.',quote:'«Если путь закрыт — найди способ пройти».',desc:'Помогает разрушать препятствия на арене.',whisper:'СКВОЗЬ СТЕНУ… ПОД СЛОЯМИ…'},
+{k:'future-combo',ic:'✧',name:'Сочетания улучшений',coming:true,rarity:'Скоро будет',story:'На этой странице учёный нарисовал два одинаковых символа рядом. Под ними — несколько вариантов усиления. Ни один опыт пока не подписан.',quote:'«Два одинаковых свойства… могут ли они стать одним?»',desc:'Запись запечатана. Исследование комбинаций ещё впереди.',whisper:'СЛОЖИТЬ… УМНОЖИТЬ… СОЕДИНИТЬ…'},
+{k:'future-relic',ic:'🗝️',name:'Неизвестные находки',coming:true,rarity:'Скоро будет',story:'В коробке найдены пустые карточки и ключ без замочной скважины. Автор оставил только дату и знак вопроса.',quote:'«Не всякая находка должна быть открыта».',desc:'Новые загадочные улучшения появятся в будущих записях.',whisper:'КЛЮЧ УЖЕ ЗДЕСЬ… ДВЕРЬ НЕ НАЙДЕНА…'},
+{k:'future-sealed',ic:'🔒',name:'Запечатанная запись',coming:true,rarity:'Скоро будет',story:'Несколько строк заклеены плотной бумагой. Если поднести страницу к свету, будто бы проступают буквы.',quote:'«Я должен был остановиться раньше».',desc:'Содержимое этой страницы пока скрыто.',whisper:'НЕ ЧИТАЙ… НЕ ОТКРЫВАЙ…'}
+];
+const EVENT_BOOK_PAGES=[
+{ic:'🌧️',name:'Монетный дождь',rarity:'Редкое',chance:'20%*',story:'В лабораторном журнале описан короткий золотой ливень. Каждая монета падала ровно перед началом испытания.',quote:'«Даже одна монета может оказаться решающей».',desc:'Каждому игроку добавляется 1 монета.',whisper:'ОДНА МОНЕТА… НЕ БОЛЬШЕ…'},
+{ic:'⭐',name:'Удвоенные очки',rarity:'Пока не определена',chance:'20%*',story:'На этой странице цифры написаны поверх друг друга. Учёный отметил, что результат каждого успешного действия словно отражается второй раз.',quote:'«Счёт иногда ведёт двойную жизнь».',desc:'Получаемые очки удваиваются.',whisper:'ДВАЖДЫ… ДВАЖДЫ…'},
+{ic:'🔵',name:'Большие шарики',rarity:'Обычное',chance:'20%*',story:'На полях изображён шар с двумя окружностями. Внутренняя пометка гласит: “увеличить масштаб, не меняя траекторию”.',quote:'«Большое легче заметить. Но легче ли попасть?»',desc:'Радиус шаров увеличивается в 1,25 раза.',whisper:'БОЛЬШЕ… КРУГЛЕЕ…'},
+{ic:'⚡',name:'Молниеносный раунд',coming:true,rarity:'Редкое — предложение',chance:'Скоро будет',story:'Набросок молнии перечёркивает схему арены. Рядом написано: “скорость испытания повышена”.',quote:'«Не пытайся догнать то, что уже ускорилось».',desc:'Предлагаемое событие: шары двигаются быстрее.',whisper:'БЫСТРЕЕ… ЕЩЁ БЫСТРЕЕ…'},
+{ic:'💥',name:'Сильный удар',coming:true,rarity:'Необычное — предложение',chance:'Скоро будет',story:'На странице нарисованы две траектории после столкновения. Стрелки заметно длиннее обычных.',quote:'«Сила удара меняет путь».',desc:'Предлагаемое событие: столкновения отбрасывают шары сильнее.',whisper:'УДАР… ОТБРОС… ТРЕЩИНА…'},
+{ic:'👻',name:'Призрачный раунд',coming:true,rarity:'Необычное — предложение',chance:'Скоро будет',story:'Учёный описал полупрозрачные силуэты, которые появлялись на арене и исчезали, не оставляя следов.',quote:'«Не всё видимое можно поймать».',desc:'Предлагаемое событие: шары временно становятся полупрозрачными.',whisper:'ИХ НЕ ВИДНО… НО ОНИ ЗДЕСЬ…'}
+];
+let bookIndex=0,bookTome=0,bookTouchX=null,bookBusy=false,bookTurnTimer=null;
+function closeChanceBook(){if(bookTurnTimer!==null){clearTimeout(bookTurnTimer);bookTurnTimer=null;}bookBusy=false;bookTouchX=null;setup();}
+function animateBookTurn(index,dir='next',newTome=null){if(bookBusy)return;bookBusy=true;if(newTome!==null)bookTome=newTome;const pages=bookPageData();const target=Math.max(0,Math.min(pages.length-1,index));ov.className='ov show bookOverlay';ov.innerHTML='<div class=\"bookTurnStage\"><button class=\"alt\" id=\"bookTurnClose\" aria-label=\"Закрыть книгу\">✕ Закрыть</button><div class=\"bookTurnVisual\"></div><div>Перелистываем страницу…</div></div>';document.getElementById('bookTurnClose').onclick=closeChanceBook;bookTurnTimer=setTimeout(()=>{bookTurnTimer=null;if(!bookBusy)return;bookBusy=false;openChanceBook(target,dir);},1000);}
+function bookPageData(){return bookTome===0?BOOK_PAGES:EVENT_BOOK_PAGES;}
+function openChanceBook(index=0,dir=''){
+const pages=bookPageData();bookIndex=Math.max(0,Math.min(pages.length-1,index));const p=pages[bookIndex];const isComing=!!p.coming;
+ov.className='ov show bookOverlay';
+const count=pages.length, tomeName=bookTome===0?'ТОМ I · УЛУЧШЕНИЯ':'ТОМ II · СОБЫТИЯ';
+const leftNotes=bookTome===0?'ЖУРНАЛ № 001 · КАТАЛОГ УЛУЧШЕНИЙ':'ЖУРНАЛ № 002 · НАБЛЮДЕНИЯ ЗА СОБЫТИЯМИ';
+let h='<div class="bookHeading"><span>✧ АРХИВ № 001</span><h2>Лабораторный журнал</h2><button class="alt" id="bookClose">✕</button></div><div class="bookSub">АВТОР НЕИЗВЕСТЕН · ДОСТУП К НЕКОТОРЫМ ЗАПИСЯМ ЗАПРЕЩЁН</div>';
+const stampTexts=['ПРОВЕРЕНО','ОПЫТ № 07','НЕ ТРОГАТЬ','АРХИВ • А','СЕКРЕТНО','ОБРАЗЕЦ','ПОД НАБЛЮДЕНИЕМ','КЛАСС: ?'];
+const stampMarks=['✥','✧','⚗','◈','✹','⌖','⊗','⟡'];
+const stampIndex=(bookIndex+bookTome*3)%stampTexts.length;
+h+='<div class="bookSpread"><section class="bookLeaf '+(dir==='prev'?'flip-prev':'')+'" id="bookPage"><div class="bookSmall">'+leftNotes+'</div><div class="bookStamp stamp-'+(stampIndex%4)+'">'+stampMarks[stampIndex]+' '+stampTexts[stampIndex]+'</div><div class="bookMarginNote margin-'+(stampIndex%4)+'">'+(bookTome===0?'ПОЛЕВОЙ ОПЫТ':'СЛУЧАЙНОЕ ЯВЛЕНИЕ')+'<br>№ '+String(bookIndex+13).padStart(2,'0')+'</div><h3 class="bookTitle">'+p.name+'</h3><div class="bookTag">Редкость: '+p.rarity+'</div><div class="bookSketch">'+p.ic+'</div><div class="bookStory">'+p.story+'</div><div class="bookQuote">'+p.quote+'</div><div class="bookNotes">✎ ПОЛЕВАЯ ЗАМЕТКА: <b>'+(isComing?'страница ожидает продолжения':'наблюдение внесено в каталог')+'</b><br>Неизвестный почерк обнаружен на нижнем поле.</div><div class="bookWhisper">'+(p.whisper||'НЕ ЗАБЫВАЙ…')+'</div></section>';
+h+='<section class="bookLeaf"><div class="bookSmall">СОДЕРЖИМОЕ · '+tomeName+' · СТР. '+(bookIndex+1)+' / '+count+'</div><div class="bookStamp">'+(isComing?'НЕ ЗАВЕРШЕНО':'ПРОВЕРЕНО')+'</div>';
+if(isComing){h+='<div class="bookComing">✧ COMING SOON · СКОРО БУДЕТ ✧</div>';}
+h+='<div class="bookStamp bookStampRight stamp-'+((stampIndex+3)%4)+'">'+stampMarks[(stampIndex+3)%stampMarks.length]+' '+(isComing?'ОЖИДАЕТСЯ':'ЗАМЕРЕНО')+'</div><div class="bookStory">'+p.desc+'</div><div class="bookCatalog"><div class="bookTile"><span>'+p.ic+'</span><b>'+p.name+'</b><small>'+p.rarity+'</small></div><div class="bookTile"><span>◷</span><b>Шанс</b><small>'+p.chance+'</small></div></div>';
+if(bookTome===0&&!isComing)h+='<div class="bookStory"><b>СТОИМОСТЬ:</b> '+p.cost+' 🪙</div>';
+if(bookTome===1)h+='<div class="bookNotes">* Для трёх уже существующих событий сейчас действует общий шанс появления события 60%; каждое из трёх выбирается равновероятно. Это примерно 20% на событие в текущей общей системе. Персональный выбор для каждого игрока пока не подключён.</div>';
+else if(isComing)h+='<div class="bookNotes">Эта запись — обещание будущего исследования, а не действующая игровая способность.</div>';
+h+='<div class="bookNotes">✎ На полях: «Если запись изменилась сама — не исправлять чернилами».</div><div class="bookSmall" style="margin-top:auto;align-self:flex-end">ЛАБОРАТОРИЯ · '+(bookIndex+13)+' · 19—?</div></section></div>';
+h+='<div class="bookNav"><button class="alt" id="bookPrev" '+(bookIndex===0?'disabled':'')+'>← Назад</button><span class="bookSub">'+(bookIndex+1)+' / '+count+' · листайте страницы</span><button class="alt" id="bookNext" '+(bookIndex===count-1?'disabled':'')+'>Вперёд →</button></div>';
+h+='<div class="bookTomes"><button class="'+(bookTome===0?'on':'')+'" id="tome1">📖 ТОМ I · УЛУЧШЕНИЯ</button><button class="'+(bookTome===1?'on':'')+'" id="tome2">📜 ТОМ II · СОБЫТИЯ</button></div><div class="bookSub">«Некоторые страницы были найдены уже открытыми…»</div>';
+ov.innerHTML=h;
+document.getElementById('bookPrev').onclick=()=>animateBookTurn(bookIndex-1,'prev');document.getElementById('bookNext').onclick=()=>animateBookTurn(bookIndex+1,'next');
+document.getElementById('tome1').onclick=()=>animateBookTurn(0,'prev',0);document.getElementById('tome2').onclick=()=>animateBookTurn(0,'next',1);
+document.getElementById('bookClose').onclick=closeChanceBook;
+const page=document.getElementById('bookPage');page.addEventListener('touchstart',e=>{bookTouchX=e.changedTouches[0].clientX;},{passive:true});page.addEventListener('touchend',e=>{if(bookTouchX===null)return;const dx=e.changedTouches[0].clientX-bookTouchX;bookTouchX=null;if(Math.abs(dx)>45)animateBookTurn(bookIndex+(dx<0?1:-1),dx<0?'next':'prev');},{passive:true});
+}
+function setup(){if(bookTurnTimer!==null){clearTimeout(bookTurnTimer);bookTurnTimer=null;}bookBusy=false;bookTouchX=null;clearBossFightControls();document.getElementById("bossControls").style.display="none";window.onkeydown=window.onkeyup=null;ok.style.display="";document.body.classList.remove("boss-mode");document.querySelector(".wrap>h1").textContent="Раздави шарик";applySkins();cancelAnimationFrame(anim);phase='over';ok.disabled=true;st.textContent='';clear();shopEl.className='shop';shopEl.innerHTML='';let h='<h2>Новая игра</h2><div>Сколько игроков?</div><div class="row">';for(let k=2;k<=4;k++)h+='<button class="alt'+(cfg.n===k?' on':'')+'" data-n="'+k+'">'+k+'</button>';h+='</div><div class="row"><span>Игрок 1: человек</span></div>';for(let i=1;i<cfg.n;i++)h+='<div class="row"><span style="color:'+COL[i]+'">'+(cfg.names[i]||'Игрок '+(i+1))+':</span><button class="alt'+(!cfg.bot[i]?' on':'')+'" data-p="'+i+'" data-b="0">Человек</button><button class="alt'+(cfg.bot[i]?' on':'')+'" data-p="'+i+'" data-b="1">Бот</button></div>';h+='<div class="row">'+[['obs','🪨 Препятствия'],['smart','🧠 Умные боты'],['evt','🎲 События']].map(([k,t])=>'<button class="alt'+(cfg[k]?' on':'')+'" data-o="'+k+'">'+t+'</button>').join('')+'</div>';h+='<div class="panelnote">⚙️ Физика движения</div><div class="row"><button class="alt'+(cfg.physics==='classic'?' on':'')+'" data-physics="classic">Обычная</button><button class="alt'+(cfg.physics==='inertia'?' on':'')+'" data-physics="inertia">🌀 С инерцией</button></div>';h+='<div class="row"><button class="alt" id="cu">🎨 Кастомизация</button><button class="alt" id="ar">🌍 Локации</button><button class="alt" id="ach">🏆 Достижения</button><button class="alt" id="profileEdit">🪪 Профиль</button><button class="alt" id="settingsOpen">⚙️ Настройки</button><button class="alt bookIcon" id="book" aria-label="Книга вероятностей" title="Книга вероятностей">📖</button></div><div class="panelnote">🎲 Все 4 арены выпадают случайно в начале каждой игры</div><button id="go">Играть</button>';ov.className='ov show';ov.innerHTML=h;ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;setup();});ov.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{cfg.bot[+b.dataset.p]=b.dataset.b==='1';setup();});ov.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{cfg[b.dataset.o]=!cfg[b.dataset.o];setup();});ov.querySelectorAll('[data-physics]').forEach(b=>b.onclick=()=>{cfg.physics=b.dataset.physics;setup();});document.getElementById('cu').onclick=cust;document.getElementById('ar').onclick=openArenas;document.getElementById('ach').onclick=openAchievements;document.getElementById('profileEdit').onclick=openProfileEditor;document.getElementById('settingsOpen').onclick=openGameSettings;document.getElementById('book').onclick=()=>openChanceBook(0);document.getElementById('go').onclick=()=>{ov.className='ov';newGame();};sc.innerHTML='';}
+function newGame(){n=cfg.n;WIN=n===2?3:5;score=Array(n).fill(0);coins=Array(n).fill(0);round=1;const pool=ARENAS;let choices=pool.filter(a=>a.id!==profile.arena);if(!choices.length)choices=pool;const picked=choices[Math.floor(Math.random()*choices.length)]||ARENAS[0];profile.arena=picked.id;profile.unlocked=ARENAS.map(a=>a.id);if(!profile.playedArenas.includes(picked.id))profile.playedArenas.push(picked.id);syncAchievementRewards();st.textContent='🎲 Выпала арена: '+picked.icon+' '+picked.name;nextRound();}
+let cheatBallScale=1;
+const rad=b=>R*(1+(Math.max(0,(b.big||0)-1)*.18))*(b.big?BIGR/R:1)*(evt==='big'?1.25:1)*cheatBallScale;
+function nextRound(){turn=0;picks=Array(n).fill(null);bon=Array(n).fill(0).map(()=>({}));cardOffers=Array(n).fill(null);cardBought=Array(n).fill(0).map(()=>[]);st.textContent='🎲 Арена: '+arenaNow().icon+' '+arenaNow().name+' · раунд '+round;fx=[];obsL=[];if(cfg.obs)for(let k=0,m=3+Math.floor(Math.random()*2);k<m;k++)obsL.push({x:90+Math.random()*420,y:90+Math.random()*420,r:24+Math.random()*20});evt=cfg.evt&&Math.random()<.6?['rain','x2all','big'][Math.floor(Math.random()*3)]:null;if(evt==='rain')coins=coins.map(c=>c+1);clear();begin();}
+function botPick(bi){if(!cardOffers[bi])cardOffers[bi]=rollBonusSet(4);let x,y;do{x=40+Math.random()*520;y=40+Math.random()*520;}while(obsL.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+BIGR*1.25));let tx,ty;if(Math.random()<.6){tx=300+(Math.random()-.5)*300;ty=300+(Math.random()-.5)*300;}else{tx=Math.random()*600;ty=Math.random()*600;}let dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy)||1;const b=bon[bi];if(cfg.smart){let bs=-9;for(let c=0;c<14;c++){const a=Math.random()*6.283,ux=Math.cos(a),uy=Math.sin(a);let free=900;obsL.forEach(o=>{const d=contact({x,y,dx:ux,dy:uy,r:R},{x:o.x,y:o.y,r:o.r});if(d!==null&&d<free)free=d;});const mx=300-x,my=300-y,al=(mx*ux+my*uy)/(Math.hypot(mx,my)||1),s=Math.min(free,500)/500+al;if(s>bs){bs=s;dx=ux;dy=uy;l=1;}}}const opts=cardOffers[bi].filter(o=>o.k!=='peek'&&coins[bi]>=o.c&&(o.k!=='drill'||obsL.length));if(opts.length&&Math.random()<.6){const o=opts[Math.floor(Math.random()*opts.length)];coins[bi]-=o.c;if(o.k==='sh'||o.k==='x2'||o.k==='big'||o.k==='drill')b[o.k]=(b[o.k]||0)+1;else b[o.k]=1;}return{x,y,dx:dx/l,dy:dy/l,r:rad(b),sh:b.sh||0,x2:b.x2||0,dr:b.drill||0};}
+function begin(){upd();phase='over';ok.disabled=true;shopEl.className='shop';shopEl.innerHTML='';while(turn<n&&cfg.bot[turn]){if(!cardOffers[turn])cardOffers[turn]=rollBonusSet(4);picks[turn]=botPick(turn);turn++;}if(turn>=n){upd();reveal();return;}if(!cardOffers[turn])cardOffers[turn]=rollBonusSet(4);const sub=n>2||cfg.bot.some((b,i)=>b&&i<n)?'Остальные, отвернитесь!':'Другой игрок, отвернись!';show('<h2 style="color:'+COL[turn]+'">'+nm(turn)+'</h2><div>'+sub+'</div>'+(evt?'<div style="font-weight:600">'+EVN[evt]+'</div>':''),'Я готов',()=>{phase='place';pos=null;aim=null;ok.disabled=true;st.textContent=nm(turn)+': поставь шарик и потяни в сторону полёта';clear();renderShop();drawPlace();});}
+function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*600/b.width,y:(e.clientY-b.top)*600/b.height};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='place')return;e.preventDefault();cv.setPointerCapture(e.pointerId);const q=pt(e);if(obsL.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+rad(bon[turn])))return;pos=q;aim=null;drag=true;ok.disabled=true;A.place();drawPlace();});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),dx=p.x-pos.x,dy=p.y-pos.y,l=Math.hypot(dx,dy);if(l>25){aim={x:dx/l,y:dy/l};ok.disabled=false;}drawPlace();});
+cv.addEventListener('pointerup',()=>{drag=false;});
+ok.onclick=()=>{if(phase!=='place'||!pos||!aim)return;A.confirm();const b=bon[turn];picks[turn]={x:pos.x,y:pos.y,dx:aim.x,dy:aim.y,r:rad(b),sh:b.sh||0,x2:b.x2||0,dr:b.drill||0};turn++;phase='over';ok.disabled=true;clear();st.textContent='';begin();};
+document.getElementById('menu').onclick=setup;
+function contact(a,b){const rx=b.x-a.x,ry=b.y-a.y,t=rx*a.dx+ry*a.dy,s=a.r+b.r;if(t<=0)return null;const perp=Math.abs(rx*a.dy-ry*a.dx);if(perp>=s)return null;return Math.max(0,t-Math.sqrt(s*s-perp*perp));}
+function reveal(){
+  phase='reveal';ok.disabled=true;st.textContent=cfg.physics==='inertia'?'🌀 Шарики летят по инерции…':'Шарики летят…';A.launch();
+  const arenaSpeed=arenaNow().speed;
+  const balls=picks.map((p,i)=>({
+    x:Math.max(p.r,Math.min(600-p.r,p.x)),y:Math.max(p.r,Math.min(600-p.r,p.y)),
+    vx:p.dx*360*arenaSpeed,vy:p.dy*360*arenaSpeed,r:p.r,sh:p.sh||0,x2:p.x2||0,dr:p.dr,
+    alive:true,crushed:false,owner:i
+  }));
+  const crushed=Array(n).fill(false),gain=Array(n).fill(0),cg=Array(n).fill(0);
+  const messages=[],heads=[],blocked=[],resolved=new Set(),particles=[];
+  const duration=cfg.physics==='inertia'?11000:6500,started=performance.now();
+  let last=started,acc=0,quiet=0,soundPlayed=false;
+  const step=1/120;
+  function stop(b){b.vx=0;b.vy=0;}
+  function speed(b){return Math.hypot(b.vx,b.vy);}
+  function addBurst(x,y,color){
+    for(let q=0;q<22;q++){const a=Math.random()*Math.PI*2,v=45+Math.random()*190;
+      particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,color});}
+  }
+  function simulate(dt){
+    balls.forEach(b=>{
+      if(!b.alive||speed(b)<1)return;
+      const ox=b.x,oy=b.y;
+      b.x+=b.vx*dt;b.y+=b.vy*dt;
+      const rr=b.r;
+      const bounce=cfg.physics==='inertia'?.94:1;
+      if(b.x<rr){b.x=rr;b.vx=Math.abs(b.vx)*bounce;}
+      if(b.x>600-rr){b.x=600-rr;b.vx=-Math.abs(b.vx)*bounce;}
+      if(b.y<rr){b.y=rr;b.vy=Math.abs(b.vy)*bounce;}
+      if(b.y>600-rr){b.y=600-rr;b.vy=-Math.abs(b.vy)*bounce;}
+      if(!b.dr){
+        for(const o of obsL){
+          const dx=b.x-o.x,dy=b.y-o.y,min=b.r+o.r,dist=Math.hypot(dx,dy);
+          if(dist<min){
+            // Препятствие не гасит шар: отталкиваем его по нормали,
+            // чтобы после рикошета он мог попасть в другого игрока.
+            let nx,ny;
+            if(dist>.001){nx=dx/dist;ny=dy/dist;}
+            else{const vl=Math.hypot(b.vx,b.vy)||1;nx=-b.vx/vl;ny=-b.vy/vl;}
+            b.x=o.x+nx*(min+.25);b.y=o.y+ny*(min+.25);
+            const vn=b.vx*nx+b.vy*ny;
+            if(vn<0){
+              const restitution=cfg.physics==='inertia'?.88:.78;
+              b.vx-=(1+restitution)*vn*nx;
+              b.vy-=(1+restitution)*vn*ny;
+            }
+            if(cfg.physics==='inertia'){b.vx*=.96;b.vy*=.96;}
+            break;
+          }
+        }
+      }
+      if(cfg.physics==='inertia'){
+        const damping=Math.pow(.48,dt);
+        b.vx*=damping;b.vy*=damping;
+        if(speed(b)<2.5)stop(b);
+      }
+    });
+    for(let i=0;i<balls.length;i++){
+      const a=balls[i];if(!a.alive||speed(a)<1)continue;
+      for(let j=i+1;j<balls.length;j++){
+        const b=balls[j];if(!b.alive||speed(b)<1)continue;
+        const key=i+':'+j;if(resolved.has(key))continue;
+        let dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),min=a.r+b.r;
+        if(dist>=min)continue;
+        if(dist<.001){dx=1;dy=0;dist=1;}
+        const nx=dx/dist,ny=dy/dist;
+        const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+        if(closing<=0)continue;
+        resolved.add(key);
+        const dot=(a.vx*b.vx+a.vy*b.vy)/(Math.max(1,speed(a)*speed(b)));
+        if(dot<-.65&&speed(a)>25&&speed(b)>25&&!(a.sh>0)&&!(b.sh>0)){
+          stop(a);stop(b);heads.push(nm(i)+' и '+nm(j));
+          addBurst((a.x+b.x)/2,(a.y+b.y)/2,'#999');
+          continue;
+        }
+        const attacker=(a.vx*nx+a.vy*ny)>(b.vx*nx+b.vy*ny)?a:b;
+        const victim=attacker===a?b:a;
+        const attackerIndex=attacker.owner,victimIndex=victim.owner;
+        if(victim.sh>0){
+          victim.sh=Math.max(0,victim.sh-1);
+          if(cfg.physics==='inertia'){
+            const nx=dx/dist,ny=dy/dist;
+            const av=attacker.vx*nx+attacker.vy*ny,bv=victim.vx*nx+victim.vy*ny;
+            const impulse=(av-bv)*.88;
+            attacker.vx-=impulse*nx;attacker.vy-=impulse*ny;
+            victim.vx+=impulse*nx;victim.vy+=impulse*ny;
+            attacker.x-=nx*2;attacker.y-=ny*2;victim.x+=nx*2;victim.y+=ny*2;
+          }else{stop(attacker);stop(victim);}
+          blocked.push('Щит '+nm(victimIndex)+' отбил удар '+nm(attackerIndex));
+          addBurst(victim.x,victim.y,'#8ecae6');
+        }else{
+          victim.crushed=true;victim.crushAt=performance.now()-started;victim.alive=false;stop(victim);
+          crushed[victimIndex]=true;
+          gain[attackerIndex]=Math.min(64,gain[attackerIndex]+Math.pow(2,Math.min(3,attacker.x2||0))*(evt==='x2all'?2:1));
+          cg[attackerIndex]++;
+          messages.push(nm(attackerIndex)+' раздавил '+nm(victimIndex)+' +🪙');
+          addBurst(victim.x,victim.y,COL[victimIndex]);
+          // Slightly separate the winner so it does not remain embedded in the crushed ball.
+          attacker.x-=nx*(attacker===a?1:-1)*2;
+          attacker.y-=ny*(attacker===a?1:-1)*2;
+        }
+      }
+    }
+    for(const q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.985;q.vy*=.985;q.life-=dt*1.7;}
+    for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);
+  }
+  function draw(now){
+    clear();drawObs();
+    balls.forEach((b,i)=>{
+      if(!b.alive&&!b.crushed)return;
+      if(b.crushed){
+        const age=Math.max(0,(now-started-b.crushAt)/260);
+        if(age>=1)return;
+        ball(b.x,b.y,i,Math.max(0,.55*(1-age)),1.4,.25,b.r);
+      }else{
+        ball(b.x,b.y,i,.9,1,1,b.r);
+        if(b.sh)ring(b.x,b.y,i,b.r);
+      }
+    });
+    particles.forEach(q=>{ctx.globalAlpha=Math.max(0,q.life);ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(q.x,q.y,3+q.life*2,0,Math.PI*2);ctx.fill();});
+    ctx.globalAlpha=1;
+  }
+  function finish(){
+    gain.forEach((g,i)=>score[i]+=g);cg.forEach((g,i)=>coins[i]+=g);const crushedNow=cg.reduce((a,b)=>a+b,0);profile.crushed+=crushedNow;profile.earned+=crushedNow;syncAchievementRewards();upd();
+    const parts=[...messages,...blocked];
+    if(heads.length)parts.push('Лоб в лоб: '+heads.join(', ')+' (ничья)');
+    st.textContent=parts.join('. ')||'Никто не попал. Ничья!';
+    const mx=Math.max(...score),leaders=score.filter(s=>s===mx).length;
+    if(mx>=WIN&&leaders===1){
+      const k=score.indexOf(mx);if(!cfg.bot[k])profile.wins++;syncAchievementRewards();A.win();
+      show('<h2 style="color:'+COL[k]+'">Победил '+nm(k)+'!</h2><div>Счёт: '+score.join(' : ')+'</div>','Играть снова',()=>newGame());
+    }else{
+      ov.className='ov show after';ov.innerHTML='<button id="go">Дальше</button><button class="alt" id="roundMainMenu">← В главное меню</button>';
+      document.getElementById('go').onclick=()=>{ov.className='ov';round++;nextRound();};
+      document.getElementById('roundMainMenu').onclick=()=>{A.bossTheme(false);setup();};
+    }
+  }
+  function frame(now){
+    let elapsed=Math.min(.05,(now-last)/1000);last=now;acc+=elapsed;
+    while(acc>=step){simulate(step);acc-=step;}
+    draw(now);
+    const moving=balls.some(b=>b.alive&&speed(b)>3);
+    if(moving&&now-started<duration){anim=requestAnimationFrame(frame);}
+    else if(now-started<duration&&particles.length){anim=requestAnimationFrame(frame);}
+    else finish();
+  }
+  anim=requestAnimationFrame(frame);
+}
+const A=(()=>{let ctx,mg,sg,mOn=true,sOn=true,step=0,nxt=0,bossMode=false;const M=.68,SC=[0,3,5,7,10,12],MEL=[5,-1,3,4,2,-1,3,-1,4,-1,2,3,1,-1,0,-1],BASS=[-12,-16,-9,-14];const f=s=>220*Math.pow(2,s/12);
+function tone(fr,t,d,type,v,dest,to){if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||sg);o.start(t);o.stop(t+d+.05);}
+function noise(t,d,v,fr,dest){if(!ctx)return;const len=Math.max(1,Math.floor(ctx.sampleRate*d)),b=ctx.createBuffer(1,len,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=Math.random()*2-1;const s=ctx.createBufferSource();s.buffer=b;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=fr;const g=ctx.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(dest||sg);s.start(t);}
+function sched(){while(nxt<ctx.currentTime+.3){const t=nxt,i=step%64,k=i%16,ch=Math.floor(i/16);if(bossMode){
+// Оригинальная напряжённая chiptune-тема: быстрый синкопированный рифф, бас и ударные.
+const lead=[0,7,12,10,7,15,12,10,3,10,15,14,12,10,7,5];
+const bass=[-12,-9,-5,-7],riff=[0,3,7,10,12,10,7,3,2,5,9,12,14,12,9,5];
+const chord=[0,3,7,10];
+if(k%2===0){const note=lead[k]+(ch===1?12:0);tone(f(note+12),t,.105,'square',.30,mg);}
+if(k%4===0){tone(f(bass[ch]+0),t,.22,'sawtooth',.42,mg);tone(f(chord[ch]+12),t,.12,'triangle',.18,mg);}
+if(k%4===0||k===6||k===14){const kick=ctx.createOscillator(),kg=ctx.createGain();kick.type='sine';kick.frequency.setValueAtTime(105,t);kick.frequency.exponentialRampToValueAtTime(38,t+.12);kg.gain.setValueAtTime(.44,t);kg.gain.exponentialRampToValueAtTime(.001,t+.14);kick.connect(kg);kg.connect(mg);kick.start(t);kick.stop(t+.15);}
+if(k===4||k===12){noise(t,.095,.26,1900,mg);}
+if(k%2===1)noise(t,.025,.075,7000,mg);
+if(k===7||k===15)tone(f(riff[k]+24),t,.075,'sawtooth',.14,mg);
+nxt+=.105;
+}else{const m=MEL[k];if(m>=0)tone(f(SC[m]+12),t,.25,'triangle',.5,mg);if(k%4===0)tone(f(BASS[ch]),t,.5,'sine',.9,mg);if(k%2===1)noise(t,.04,.12,6000,mg);nxt+=.2;}step++;}}
+return{init(){if(ctx){if(ctx.state==='suspended')ctx.resume();return;}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx=new C();const master=ctx.createGain();master.gain.value=1.65;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-10;limiter.knee.value=8;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.18;master.connect(limiter);limiter.connect(ctx.destination);mg=ctx.createGain();mg.gain.value=mOn?M:0;mg.connect(master);sg=ctx.createGain();sg.gain.value=sOn?.5:0;sg.connect(master);nxt=ctx.currentTime+.1;setInterval(sched,100);document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx.suspend();else ctx.resume();});}catch(e){ctx=null;}},music(){mOn=!mOn;if(mg)mg.gain.value=mOn?M:0;return mOn;},bossTheme(on){bossMode=!!on;step=0;if(ctx)nxt=ctx.currentTime+.05;},sound(){sOn=!sOn;if(sg)sg.gain.value=sOn?.5:0;return sOn;},click(){if(!ctx)return;tone(700,ctx.currentTime,.05,'square',.15);},coin(){if(!ctx)return;const t=ctx.currentTime;tone(988,t,.08,'square',.2);tone(1319,t+.07,.2,'square',.2);},place(){if(!ctx)return;const t=ctx.currentTime;tone(330,t,.15,'sine',.5,0,520);},confirm(){if(!ctx)return;const t=ctx.currentTime;tone(440,t,.1,'triangle',.4);tone(660,t+.09,.15,'triangle',.4);},launch(){if(!ctx)return;const t=ctx.currentTime;tone(200,t,.9,'sawtooth',.12,0,900);noise(t,1,.4,1500);},result(crush,head){if(!ctx)return;const t=ctx.currentTime;if(crush){noise(t,.35,1,900);tone(140,t,.4,'sine',1,0,40);tone(300,t,.12,'square',.3,0,80);setTimeout(()=>A.coin(),350);}else if(head){noise(t,.2,.7,3000);tone(520,t,.25,'triangle',.5);tone(780,t+.04,.25,'triangle',.5);}else tone(400,t,.5,'sine',.5,0,180);},win(){if(!ctx)return;const t=ctx.currentTime+.7;[523,659,784,1047,784,1047].forEach((fr,i)=>tone(fr,t+i*.14,.3,'triangle',.5));}};})();
+document.addEventListener('pointerdown',e=>{A.init();const b=e.target.closest('button');if(b&&b.id!=='ok'&&!b.dataset.k)A.click();});
+document.getElementById('mus').onclick=e=>{e.currentTarget.textContent=A.music()?'🎵':'🎵✕';};
+document.getElementById('snd').onclick=e=>{e.currentTarget.textContent=A.sound()?'🔊':'🔇';};
+// Три выбираемых босса Boss Fight с отдельными характеристиками.
+const BOSS_TYPES=[
+  {id:0,name:'Злой смайлик',title:'ЛЁГКИЙ БОСС',emoji:'😠',hp:10,speed:118,change:.012,dodge:.025,radius:48,desc:'Медленный и предсказуемый. Отличный первый противник.'},
+  {id:1,name:'Большой босс',title:'СРЕДНИЙ БОСС',emoji:'😡',hp:10,speed:158,change:.022,dodge:.055,radius:56,desc:'Крупнее, быстрее и чаще уклоняется от атак.'},
+  {id:2,name:'Запрещённый босс',title:'СЛОЖНЫЙ БОСС',emoji:'🤬',hp:14,speed:194,change:.035,dodge:.095,radius:60,desc:'Самый опасный на данный момент: резкие смены направления и частые рывки.'},
+  {id:3,name:'НЕВОЗМОЖНЫЙ',title:'ЭКСТРЕМАЛЬНЫЙ БОСС',emoji:'☠️',hp:20,speed:238,change:.060,dodge:.16,radius:64,desc:'20 HP. Охотится на игроков выстрелами и ставит мины с мощными взрывами.'}
+];
+let bossCfg={humans:1,bots:true,bossId:0,invincible:false},bossState=null;
+let escapeKeys={left:false,right:false,jump:false},escapeFrame=0;
+const bossMove={up:false,down:false,left:false,right:false};let bossFireAt=0;
+function bossMenu(){
+  ok.style.display='none';document.body.classList.add('boss-mode');document.querySelector('.wrap>h1').textContent='😡 BOSS FIGHT';
+  cancelAnimationFrame(anim);phase='over';shopEl.className='shop';shopEl.innerHTML='';bossShopEl.className='shop';bossShopEl.innerHTML='';if(bossLivesHud)bossLivesHud.innerHTML='';ok.disabled=true;st.textContent='';
+  let h='<div style="font-size:48px">⚔️</div><h2 style="color:#e53935">ВЫБЕРИ БОССА</h2><div class="panelnote">У каждого босса свой уровень сложности и стиль боя.</div>';
+  BOSS_TYPES.forEach(t=>{h+='<button type="button" class="arenaCard" data-boss="'+t.id+'" style="text-align:left;border:2px solid '+(bossCfg.bossId===t.id?'#e53935':'var(--line)')+';background:'+(bossCfg.bossId===t.id?'rgba(229,57,53,.08)':'transparent')+'"><strong style="font-size:18px">'+t.emoji+' '+t.name+' · '+t.title+'</strong><small>'+t.desc+'</small><small>❤️ '+t.hp+' жизней · скорость '+t.speed+'</small></button>';});
+  h+='<div>Сколько игроков?</div><div class="row">';for(let k=1;k<=4;k++)h+='<button class="alt'+(bossCfg.humans===k?' on':'')+'" data-bh="'+k+'">'+k+'</button>';
+  h+='</div><div class="panelnote">Игроки временно объединяются против босса. Друг друга добить нельзя.</div><button class="alt'+(bossCfg.bots?' on':'')+'" id="bossBots">🤖 Режим с ботами: '+(bossCfg.bots?'ВКЛ':'ВЫКЛ')+'</button><div class="panelnote">'+(bossCfg.bots?'К игрокам добавятся боты-союзники':'Только выбранное число игроков')+'</div><button type="button" class="alt'+(bossCfg.invincible?' on':'')+'" id="bossInvincible">🛡 Бессмертие для теста: '+(bossCfg.invincible?'ВКЛ':'ВЫКЛ')+'</button><div class="panelnote">Тестовая помощь: игроки не теряют HP. Победы с бессмертием не засчитываются в достижения.</div><button id="bossStart">Начать битву</button><button class="alt" id="bossBack">← Вернуться в обычную игру</button>';
+  ov.className='ov show';ov.innerHTML=h;
+  ov.querySelectorAll('[data-boss]').forEach(b=>b.onclick=()=>{bossCfg.bossId=+b.dataset.boss;bossMenu();});
+  ov.querySelectorAll('[data-bh]').forEach(b=>b.onclick=()=>{bossCfg.humans=+b.dataset.bh;bossMenu();});
+  document.getElementById('bossBots').onclick=()=>{bossCfg.bots=!bossCfg.bots;bossMenu();};
+  document.getElementById('bossInvincible').onclick=()=>{bossCfg.invincible=!bossCfg.invincible;bossMenu();};
+  document.getElementById('bossStart').onclick=startBoss;document.getElementById('bossBack').onclick=()=>{A.bossTheme(false);setup();};
+}
+function startBoss(){
+  ok.style.display='none';document.body.classList.add('boss-mode');A.bossTheme(false);const type=BOSS_TYPES[bossCfg.bossId]||BOSS_TYPES[0];
+  bossCoins=0;const total=bossCfg.bots?Math.max(3,bossCfg.humans+2):bossCfg.humans;
+  bossState={type,playerShots:[],enemyShots:[],mines:[],nextEnemyShot:0,nextMine:0,playerShields:[],bossSlowUntil:0,bossHitCooldown:[],regenAt:0,players:Array.from({length:total},(_,i)=>({name:i<bossCfg.humans?(cfg.names[i]||'Игрок '+(i+1)):'Бот '+(i-bossCfg.humans+1),bot:i>=bossCfg.humans,life:(type.id===3?5:3),x:0,y:0,dx:0,dy:0,hit:0,damageTaken:0,alive:true})),hp:type.hp,bx:300,by:120,bdx:Math.random()-.5,bdy:Math.random()-.5,turn:0,shots:[],started:0,angry:false,ended:false,invincible:bossCfg.invincible,escapeStage:0,escapeWon:false};
+  bossRoundSetup();
+}
+function bossRoundSetup(){if(!bossState||bossState.ended)return;const b=bossState;b.turn=0;b.shots=[];b.enemyShots=[];b.mines=[];b.nextEnemyShot=performance.now()+900;b.nextMine=performance.now()+1900;b.players.forEach((p,i)=>{if(!p.alive)return;p.x=75+(i%2)*450+(Math.random()-.5)*35;p.y=370+Math.floor(i/2)*90+(Math.random()-.5)*25;p.dx=b.type.id===3?(Math.random()-.5)*2:0;p.dy=b.type.id===3?(Math.random()-.5)*2:0;});if(b.type.id===3){bossBattle();return;}bossNextTurn();}
+function bossNextTurn(){
+  clearBossFightControls();const b=bossState;if(!b||b.ended)return;
+  while(b.turn<b.players.length&&(b.players[b.turn].bot||!b.players[b.turn].alive)){const p=b.players[b.turn];if(p.alive){const a=Math.atan2(b.by-p.y,b.bx-p.x)+(Math.random()-.5)*(b.type.id===2?1.8:1.2);p.dx=Math.cos(a);p.dy=Math.sin(a);b.shots[b.turn]={x:p.x,y:p.y,dx:p.dx,dy:p.dy,r:22};}b.turn++;}
+  if(b.turn>=b.players.length){bossBattle();return;}
+  const p=b.players[b.turn];ok.style.display='none';phase='boss-place';pos=null;aim=null;drag=false;ok.disabled=true;shopEl.className='shop';shopEl.innerHTML='';bossShopEl.className='shop';bossShopEl.innerHTML='';
+  show('<h2 style="color:'+COL[b.turn%4]+'">'+p.name+'</h2><div>Поставь шарик и выбери направление атаки!</div><div>❤️ '+p.life+' · '+b.type.emoji+' '+b.type.name+': '+b.hp+'/'+b.type.hp+'</div>','Я готов',()=>{phase='boss-place';ok.style.display='';st.textContent=p.name+': выбери точку и направление';bossDraw();});
+}
+function bossDraw(){
+  clear();const b=bossState;if(!b)return;const t=b.type,r=t.radius;ctx.fillStyle='#222';ctx.fillRect(0,0,600,600);
+  // Старый интерфейс: тёмное поле и тонкая серая рамка.
+  ctx.strokeStyle='#858585';ctx.lineWidth=3;ctx.strokeRect(2,2,596,596);
+  ctx.fillStyle='#f1f1f1';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText(t.id===3?'НЕВОЗМОЖНЫЙ · РЕЖИМ ДВИЖЕНИЯ':'Раздави шарик',300,34);
+  ctx.save();ctx.shadowColor='#e53935';ctx.shadowBlur=18;ctx.fillStyle=t.id===0?'#ef4444':t.id===1?'#c91f2b':'#9f1024';ctx.beginPath();ctx.arc(b.bx,b.by,r,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.fillStyle='#fff';ctx.font=(t.id===2?'bold 30px':'bold 34px')+' system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.id===2?'😡':t.emoji,b.bx,b.by+1);ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('♥ '+b.hp,b.bx+r+7,b.by-5);
+  if(t.id===2){ctx.fillStyle='#111';ctx.fillRect(b.bx-19,b.by+12,38,10);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(b.bx-19,b.by+12,38,10);}
+  // Каждый участник рисуется один раз; здоровье расположено рядом с его шариком.
+  b.players.forEach((p,i)=>{if(!p.alive)return;ball(p.x,p.y,i%4,.98,1,1,22);});
+  updateBossLivesHud(b);
+  // Снаряды отделены от шариков игроков и потому не выглядят как второй такой же игрок.
+  b.shots.forEach((q,i)=>{if(!q)return;ctx.fillStyle=COL[i%4];ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(q.x,q.y,8,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;});
+  (b.playerShots||[]).forEach(q=>{ctx.fillStyle='#ffe45c';ctx.shadowColor='#ff8c00';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(q.x,q.y,8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;});
+  (b.enemyShots||[]).forEach(q=>{ctx.fillStyle='#ff8a00';ctx.shadowColor='#ff3d00';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(q.x,q.y,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;});
+  (b.mines||[]).forEach(m=>{const pulse=.65+.35*Math.sin(performance.now()/90);ctx.fillStyle=m.exploded?'rgba(255,90,0,.18)':'rgba(255,35,35,'+(.35*pulse)+')';ctx.beginPath();ctx.arc(m.x,m.y,m.exploded?m.radius:18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ff5b35';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(m.exploded?'💥':'!',m.x,m.y+5);});
+  if(phase==='boss-place'&&pos){ball(pos.x,pos.y,b.turn%4,.65,1,1,22);if(aim)arrow(pos.x,pos.y,aim.x,aim.y,COL[b.turn%4],85);}
+  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(t.name+': '+b.hp+'/'+(b.finalPhase?1:t.hp)+(b.finalPhase?' · ФИНАЛЬНАЯ ФОРМА':''),586,586);
+  if(t.id===3&&phase==='boss-fight'){ctx.fillStyle='#ffe082';ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillText('ШАРИКИ ДВИЖУТСЯ САМИ · НЕ СТРЕЛЯЙ',14,112);}
+  if(t.id===3&&phase==='boss-fight'){const left=Math.max(0,Math.ceil(((b.regenAt||performance.now()+30000)-performance.now())/1000));ctx.fillStyle='#80eaff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('❤️ ВОССТАНОВЛЕНИЕ HP: '+left+' сек.',300,88);}
+  if(b.invincible){ctx.fillStyle='#7fdf9b';ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillText('БЕССМЕРТИЕ (ТЕСТ)',14,112);}
+}
+cv.addEventListener('pointerdown',e=>{if(phase!=='boss-place')return;e.preventDefault();cv.setPointerCapture(e.pointerId);pos=pt(e);aim=null;drag=true;ok.disabled=true;bossDraw();});
+cv.addEventListener('pointermove',e=>{if(phase!=='boss-place'||!drag)return;const q=pt(e),dx=q.x-pos.x,dy=q.y-pos.y,l=Math.hypot(dx,dy);if(l>20){aim={x:dx/l,y:dy/l};ok.disabled=false;}bossDraw();});
+cv.addEventListener('pointerup',()=>{if(phase==='boss-place')drag=false;});
+const oldBossOk=ok.onclick;
+ok.onclick=()=>{if(phase!=='boss-place'){if(oldBossOk)oldBossOk();return;}if(!pos||!aim)return;const p=bossState.players[bossState.turn];p.x=pos.x;p.y=pos.y;p.dx=aim.x;p.dy=aim.y;bossState.shots[bossState.turn]={x:p.x,y:p.y,dx:p.dx,dy:p.dy,r:22};bossState.turn++;pos=null;aim=null;bossNextTurn();};
+function tellBossStart(b){return b.type.id===3?'☠️ Шарики двигаются сами! Коснись босса шариком, чтобы наносить урон.':'⚔️ Битва началась! Попади по боссу!';}
+function bossLifeCap(b){return b&&b.type.id===3?5:3;}
+function updateBossLivesHud(b){
+  if(!bossLivesHud||!b)return;
+  const html=b.players.map((p,i)=>{
+    const label=p.bot?'Бот '+(i+1):(i===0?'Ты':'Игрок '+(i+1));
+    return '<span class="lifeChip '+(!p.alive?'dead':'')+'">'+label+' · '+Math.max(0,p.life)+'/'+bossLifeCap(b)+' ❤️</span>';
+  }).join('');
+  if(bossLivesHud.innerHTML!==html)bossLivesHud.innerHTML=html;
+}
+function renderBossShop(b){
+  if(!b||b.ended||phase!=='boss-fight')return;
+  const items=[
+    ['heal','🩹 Аптечка · +1 HP',5],
+    ['shield','🛡 Щит · блокирует удар',4],
+    ['slow','❄️ Замедлить босса · 6 сек.',6],
+    ['power','⚡ Сильный удар · x2 урон',8]
+  ];
+  bossShopEl.className='shop show';
+  bossShopEl.innerHTML='<div class="shopt">😡 БОНУСЫ BOSS FIGHT · 🪙 '+bossCoins+'</div><div class="bg">'+items.map(([k,n,c])=>'<button class="alt" data-boss-buy="'+k+'">'+n+'<small>'+c+' 🪙</small></button>').join('')+'</div><div class="panelnote">Отдельный магазин Boss Fight. Монеты действуют только в текущем заходе Boss Fight.</div>';
+  bossShopEl.querySelectorAll('[data-boss-buy]').forEach(btn=>btn.onclick=()=>buyBossBonus(btn.dataset.bossBuy,b));
+}
+function buyBossBonus(kind,b){
+  if(!b||b.ended||phase!=='boss-fight')return;
+  const costs={heal:5,shield:4,slow:6,power:8},cost=costs[kind];
+  if(bossCoins<cost){st.textContent='Не хватает монет для этого бонуса!';return;}
+  if(kind==='heal'){
+    const cap=bossLifeCap(b),p=b.players.find(x=>!x.bot&&x.alive&&x.life<cap)||b.players.find(x=>x.alive&&x.life<cap);
+    if(!p){st.textContent='У всех живых игроков здоровье полное!';return;}
+  }
+  if(kind==='shield'&&!b.players.some(x=>x.alive)){st.textContent='Некому выдать щит!';return;}
+  bossCoins-=cost;
+  if(kind==='heal'){
+    const cap=bossLifeCap(b),p=b.players.find(x=>!x.bot&&x.alive&&x.life<cap)||b.players.find(x=>x.alive&&x.life<cap);
+    p.life=Math.min(cap,p.life+1);st.textContent='🩹 Аптечка: '+p.name+' получил +1 HP.';
+  }else if(kind==='shield'){
+    const i=b.players.findIndex(x=>!x.bot&&x.alive);const target=i>=0?i:b.players.findIndex(x=>x.alive);
+    b.playerShields[target]=(b.playerShields[target]||0)+1;st.textContent='🛡 Щит активен: следующий удар по игроку будет поглощён.';
+  }else if(kind==='slow'){
+    b.bossSlowUntil=performance.now()+6000;st.textContent='❄️ Босс замедлен на 6 секунд!';
+  }else if(kind==='power'){
+    b.powerHit=1;
+    if(b.shots&&b.shots[0])b.shots[0].power=2;
+    st.textContent='⚡ Следующая атака нанесёт двойной урон!';
+  }
+  renderBossShop(b);bossDraw();
+}
+function rewardImpossibleDamage(b,amount=1){
+  if(!b)return;
+  const earned=Math.max(1,amount)*2;
+  b.impossibleDamageRewarded=(b.impossibleDamageRewarded||0)+Math.max(1,amount);
+  bossCoins+=earned;profile.earned=(profile.earned||0)+earned;saveProfile();
+  if(phase==='boss-fight')renderBossShop(b);
+}
+function bindBossFightControls(){
+  const panel=document.getElementById('bossFightControls');if(!panel)return;
+  panel.style.display='flex';
+  panel.querySelectorAll('[data-bmove]').forEach(btn=>{
+    const dir=btn.dataset.bmove;
+    btn.onpointerdown=e=>{if(phase!=='boss-fight')return;e.preventDefault();try{btn.setPointerCapture(e.pointerId);}catch(_){}bossMove[dir]=true;};
+    const release=()=>bossMove[dir]=false;
+    btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=release;
+  });
+  const fire=document.getElementById('bossFire');
+  fire.onpointerdown=e=>{if(phase!=='boss-fight')return;e.preventDefault();shootBossPlayer();};
+}
+function shootBossPlayer(){
+  const b=bossState;if(!b||b.ended||phase!=='boss-fight'||performance.now()<bossFireAt)return;
+  const p=b.players[0];if(!p||!p.alive)return;
+  const a=Math.atan2(b.by-p.y,b.bx-p.x);
+  b.playerShots.push({x:p.x,y:p.y,dx:Math.cos(a),dy:Math.sin(a),power:b.powerHit?2:1});if(b.powerHit)b.powerHit=0;
+  bossFireAt=performance.now()+360;
+}
+function clearBossFightControls(){
+  const panel=document.getElementById('bossFightControls');if(panel)panel.style.display='none';
+  Object.keys(bossMove).forEach(k=>bossMove[k]=false);
+}
+function bossBattle(){
+  const b=bossState;if(!b||b.ended)return;phase='boss-fight';bindBossFightControls();window.onkeydown=e=>{if(phase!=='boss-fight')return;const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')bossMove.up=true;if(k==='arrowdown'||k==='s')bossMove.down=true;if(k==='arrowleft'||k==='a')bossMove.left=true;if(k==='arrowright'||k==='d')bossMove.right=true;if(k===' '||k==='x'||k==='enter'){e.preventDefault();shootBossPlayer();}};window.onkeyup=e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')bossMove.up=false;if(k==='arrowdown'||k==='s')bossMove.down=false;if(k==='arrowleft'||k==='a')bossMove.left=false;if(k==='arrowright'||k==='d')bossMove.right=false;};b.started=performance.now();let last=b.started;st.textContent=tellBossStart(b);ov.className='ov';ok.disabled=true;if(b.type.id===3){if(!b.regenAt)b.regenAt=b.started+30000;}renderBossShop(b);
+  const bossCooldown=Array(b.players.length).fill(0),playerCooldown=Array(b.players.length).fill(0);b.bossHitCooldown=Array(b.players.length).fill(0);
+  function frame(now){if(!bossState||b.ended)return;const dt=Math.min(.04,(now-last)/1000);last=now;const t=b.type;
+    if(t.id===3){while(now>=b.regenAt&&b.regenAt>0){b.players.forEach(p=>{if(p.alive&&p.life<5)p.life=Math.min(5,p.life+1);});b.regenAt+=30000;} }
+    const angry=b.hp<=Math.max(2,Math.ceil(t.hp*.3));b.angry=angry;const sp=t.speed*(angry?1.42:1)*(now<(b.bossSlowUntil||0)?.62:1);
+    const nearest=b.shots.filter(Boolean).sort((a,c)=>Math.hypot(a.x-b.bx,a.y-b.by)-Math.hypot(c.x-b.bx,c.y-b.by))[0];
+    if(nearest&&Math.hypot(nearest.x-b.bx,nearest.y-b.by)<(t.id===2?230:180)&&Math.random()<t.dodge){const dx=b.bx-nearest.x,dy=b.by-nearest.y,l=Math.hypot(dx,dy)||1;b.bdx+=dx/l*.11;b.bdy+=dy/l*.11;}
+    if(Math.random()<t.change*(angry?1.8:1)){const a=Math.random()*Math.PI*2;b.bdx=Math.cos(a);b.bdy=Math.sin(a);}
+    if((t.id===2||t.id===3)&&Math.random()<(t.id===3?.022:.012)){b.bdx+=(300-b.bx)*.012;b.bdy+=(300-b.by)*.012;}
+    let bl=Math.hypot(b.bdx,b.bdy)||1;b.bx+=b.bdx/bl*sp*dt;b.by+=b.bdy/bl*sp*dt;const rr=t.radius;
+    if(b.bx<rr||b.bx>600-rr)b.bdx*=-1;if(b.by<rr||b.by>600-rr)b.bdy*=-1;b.bx=Math.max(rr,Math.min(600-rr,b.bx));b.by=Math.max(rr,Math.min(600-rr,b.by));
+    if(t.id===3){
+      const targets=b.players.filter(p=>p.alive);
+      if(targets.length&&now>=b.nextEnemyShot){const target=targets.reduce((best,p)=>Math.hypot(p.x-b.bx,p.y-b.by)<Math.hypot(best.x-b.bx,best.y-b.by)?p:best,targets[0]);const a=Math.atan2(target.y-b.by,target.x-b.bx);b.enemyShots.push({x:b.bx,y:b.by,dx:Math.cos(a),dy:Math.sin(a)});b.nextEnemyShot=now+(angry?850:1250);}
+      if(targets.length&&now>=b.nextMine){const target=targets[Math.floor(Math.random()*targets.length)];const x=Math.max(55,Math.min(545,target.x+(Math.random()-.5)*150)),y=Math.max(95,Math.min(545,target.y+(Math.random()-.5)*150));b.mines.push({x,y,armedAt:now+1250,explodeAt:now+1950,radius:100,exploded:false,removeAt:0});b.nextMine=now+(angry?1700:2350);}
+      b.enemyShots=b.enemyShots.filter(q=>{q.x+=q.dx*235*dt;q.y+=q.dy*235*dt;if(q.x<8||q.x>592||q.y<8||q.y>592)return false;let hit=false;b.players.forEach((p,i)=>{if(p.alive&&Math.hypot(q.x-p.x,q.y-p.y)<29&&now-playerCooldown[i]>700){if(!b.invincible){if(b.playerShields[i]>0){b.playerShields[i]--;st.textContent='🛡 Щит поглотил попадание!';}else{p.damageTaken=(p.damageTaken||0)+1;p.life--;if(p.life<=0){p.life=0;p.alive=false;}}}playerCooldown[i]=now;hit=true;}});return !hit;});
+      b.mines=b.mines.filter(m=>{if(!m.exploded&&now>=m.explodeAt){m.exploded=true;m.removeAt=now+380;b.players.forEach((p,i)=>{if(p.alive&&Math.hypot(p.x-m.x,p.y-m.y)<=m.radius&&now-playerCooldown[i]>500){if(!b.invincible){if(b.playerShields[i]>0){b.playerShields[i]--;st.textContent='🛡 Щит поглотил попадание!';}else{p.damageTaken=(p.damageTaken||0)+1;p.life--;if(p.life<=0){p.life=0;p.alive=false;}}}playerCooldown[i]=now;}});}return !m.exploded||now<m.removeAt;});
+    }
+    // Первый игрок управляет шариком вручную; остальные участники сохраняют прежнее поведение.
+    const human=b.players[0];
+    if(human&&human.alive){
+      let mx=(bossMove.right?1:0)-(bossMove.left?1:0),my=(bossMove.down?1:0)-(bossMove.up?1:0);
+      const ml=Math.hypot(mx,my)||1;
+      if(mx||my){human.x=Math.max(25,Math.min(575,human.x+mx/ml*215*dt));human.y=Math.max(85,Math.min(575,human.y+my/ml*215*dt));}
+    }
+    if(t.id===3){
+      b.players.forEach((p,i)=>{if(!p.alive)return;if(i===0)return;const speed=145+(i%3)*13;p.x+=p.dx*speed*dt;p.y+=p.dy*speed*dt;if(p.x<25||p.x>575)p.dx*=-1;if(p.y<85||p.y>575)p.dy*=-1;p.x=Math.max(25,Math.min(575,p.x));p.y=Math.max(85,Math.min(575,p.y));if(Math.random()<.012){const a=Math.random()*Math.PI*2;p.dx=Math.cos(a);p.dy=Math.sin(a);}const d=Math.hypot(p.x-b.bx,p.y-b.by);if(d<rr+23&&now-b.bossHitCooldown[i]>520){b.hp=Math.max(0,b.hp-1);rewardImpossibleDamage(b);b.bossHitCooldown[i]=now;A.result(true,false);const a=Math.atan2(p.y-b.by,p.x-b.bx);p.dx=Math.cos(a)*-1;p.dy=Math.sin(a)*-1;}}
+      );
+      // Ball-to-ball collisions keep the group moving like the ordinary physics mode.
+      for(let i=0;i<b.players.length;i++)for(let j=i+1;j<b.players.length;j++){const a=b.players[i],c=b.players[j];if(!a.alive||!c.alive)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||1;if(d<44){const nx=dx/d,ny=dy/d;[a.dx,c.dx]=[c.dx,a.dx];[a.dy,c.dy]=[c.dy,a.dy];a.x-=nx*2;c.x+=nx*2;a.y-=ny*2;c.y+=ny*2;}}
+    }
+    b.playerShots=b.playerShots.filter(q=>{
+      q.x+=q.dx*440*dt;q.y+=q.dy*440*dt;
+      if(q.x<0||q.x>600||q.y<0||q.y>600)return false;
+      if(Math.hypot(q.x-b.bx,q.y-b.by)<rr+9){
+        if(now-(b.manualShotCooldown||0)>260){const dmg=q.power||1;b.hp=Math.max(0,b.hp-dmg);b.manualShotCooldown=now;rewardImpossibleDamage(b,dmg);q.power=1;A.result(true,false);}
+        return false;
+      }
+      return true;
+    });
+    if(t.id!==3)b.shots.forEach((q,i)=>{if(!q)return;q.x+=q.dx*320*dt;q.y+=q.dy*320*dt;if(q.x<22||q.x>578)q.dx*=-1;if(q.y<22||q.y>578)q.dy*=-1;
+      if(now-bossCooldown[i]>850&&Math.hypot(q.x-b.bx,q.y-b.by)<rr+22){const dmg=q.power||(i===0&&b.powerHit?2:1);b.hp=Math.max(0,b.hp-dmg);bossCooldown[i]=now;rewardImpossibleDamage(b,dmg);if(i===0&&b.powerHit)b.powerHit=0;q.power=1;A.result(true,false);}
+      b.players.forEach((other,j)=>{if(j===i||!other.alive||now-playerCooldown[j]<600)return;if(Math.hypot(q.x-other.x,q.y-other.y)<40&&other.life>1){if(b.playerShields[j]>0){b.playerShields[j]--;st.textContent='🛡 Щит поглотил попадание!';}else{other.damageTaken=(other.damageTaken||0)+1;other.life--;if(other.life<=0){other.life=0;other.alive=false;}}playerCooldown[j]=now;}});
+    });
+    b.players.forEach((p,i)=>{if(!p.alive)return;if(now-playerCooldown[i]>1300&&Math.hypot(p.x-b.bx,p.y-b.by)<rr+22){if(!b.invincible){if(b.playerShields[i]>0){b.playerShields[i]--;st.textContent='🛡 Щит поглотил попадание!';}else{p.damageTaken=(p.damageTaken||0)+1;p.life--;if(p.life<=0){p.life=0;p.alive=false;}}}playerCooldown[i]=now;}});
+    bossDraw();if(t.id!==3&&!b.finalPhase&&b.hp<=1){b.ended=true;bossFinalTransform();return;}if((t.id===3||b.finalPhase)&&b.hp<=0){b.ended=true;bossEscape();return;}if(b.players.every(p=>!p.alive)){b.ended=true;bossEnd(false);return;}if(t.id!==3&&now-b.started>9000){bossRoundResult();return;}anim=requestAnimationFrame(frame);
+  }
+  anim=requestAnimationFrame(frame);
+}
+function bossFinalTransform(){
+  const b=bossState;if(!b)return;cancelAnimationFrame(anim);phase='boss-snap';b.ended=false;b.hp=1;
+  ok.style.display='none';clearBossFightControls();document.getElementById('bossControls').style.display='none';ov.className='ov';
+  const field=document.querySelector('.field');field.classList.remove('boss-shake');void field.offsetWidth;field.classList.add('boss-shake');
+  const start=performance.now();function snapFrame(now){const k=Math.min(1,(now-start)/1550);clear();
+    ctx.fillStyle='#080808';ctx.fillRect(0,0,600,600);ctx.strokeStyle='#858585';ctx.lineWidth=3;ctx.strokeRect(2,2,596,596);
+    // Босс поднимает руку, щёлкает пальцами; вспышка разрывает старый интерфейс.
+    const x=300,y=235;ctx.fillStyle='#b91c2c';ctx.beginPath();ctx.arc(x,y,66,0,Math.PI*2);ctx.fill();ctx.font='58px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.type.emoji,x,y);
+    ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(345,225);ctx.lineTo(385,190);ctx.lineTo(402,170);ctx.moveTo(385,190);ctx.lineTo(412,198);ctx.stroke();
+    if(k>.45){const flash=(k-.45)/.55;ctx.fillStyle='rgba(255,255,255,'+(Math.sin(flash*Math.PI)*.9)+')';ctx.fillRect(0,0,600,600);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.fillText('ЩЁЛК!',300,360);}
+    if(k<1){anim=requestAnimationFrame(snapFrame);}else{field.classList.remove('boss-shake');b.finalPhase=true;b.hp=1;b.ended=false;A.bossTheme(true);st.textContent='Он вернул старую арену! У босса осталась 1 жизнь. Твои оставшиеся жизни не восстановлены.';bossRoundSetup();}
+  }anim=requestAnimationFrame(snapFrame);
+}
+function bossEscape(){
+  const b=bossState;if(!b)return;cancelAnimationFrame(anim);phase='boss-escape';ov.className='ov';ok.style.display='none';shopEl.className='shop';shopEl.innerHTML='';
+  const field=document.querySelector('.field');field.classList.remove('boss-shake');void field.offsetWidth;field.classList.add('boss-shake');setTimeout(()=>field.classList.remove('boss-shake'),1250);
+  b.ended=false;b.escapeStage=0;b.escapeWon=false;b.escape={x:520,y:390,vx:-112,vy:0,playerX:85,playerY:450,playerVY:0,onGround:true,jumpLock:false,botXs:b.players.map((p,i)=>p.bot?120+i*24:null),botYs:b.players.map(()=>450),shake:0,cracks:0,last:performance.now(),stageStart:performance.now(),speech:0,tiles:Array(12).fill(true),activeHole:null,bossVY:0,bossFalling:false};
+  st.textContent='⚠️ Босс вырвался! Прыгай по платформам и не падай в бездну!';
+  const controls=document.getElementById('bossControls');controls.style.display='flex';
+  const bind=(id,key)=>{const el=document.getElementById(id);el.onpointerdown=e=>{e.preventDefault();escapeKeys[key]=true;};el.onpointerup=el.onpointercancel=el.onpointerleave=()=>{escapeKeys[key]=false;};};
+  bind('bossLeft','left');bind('bossRight','right');bind('bossJump','jump');
+  document.getElementById('bossBreak').onclick=escapeBreak;
+  window.onkeydown=e=>{if(phase!=='boss-escape')return;if(e.key==='ArrowLeft'||e.key==='a')escapeKeys.left=true;if(e.key==='ArrowRight'||e.key==='d')escapeKeys.right=true;if(e.key==='ArrowUp'||e.key===' '||e.key==='w')escapeKeys.jump=true;if(e.key==='x'||e.key==='Enter')escapeBreak();};
+  window.onkeyup=e=>{if(e.key==='ArrowLeft'||e.key==='a')escapeKeys.left=false;if(e.key==='ArrowRight'||e.key==='d')escapeKeys.right=false;if(e.key==='ArrowUp'||e.key===' '||e.key==='w')escapeKeys.jump=false;};
+  show('<div style="font-size:38px">💥😡</div><h2>ОН ВЫРВАЛСЯ!</h2><div>Старая арена трясётся и трескается!</div><div style="font-weight:800;color:#d22">«ВЫ ДУМАЛИ, ЧТО ЭТО КОНЕЦ?!»</div><div class="panelnote">← → — бег · ⬆ — прыжок · 💥 — сломать блок. Не упади в бездну!</div>','НАЧАТЬ 1-Й РАУНД!',()=>{ov.className='ov';b.escape.last=performance.now();escapeFrame=requestAnimationFrame(escapeTick);});
+}
+function escapeBreak(){
+  const b=bossState;if(!b||phase!=='boss-escape'||b.ended)return;const e=b.escape;const targets=[420,300,180];const target=targets[Math.min(b.escapeStage,2)];
+  if(e.activeHole!==null){st.textContent='Ловушка уже открыта! Дождись, пока босс попадёт в неё.';return;}
+  if(Math.abs(e.x-target)<62){const tile=Math.max(0,Math.min(11,Math.floor(target/50)));e.tiles[tile]=false;e.activeHole=tile;e.cracks=1;e.speech=performance.now();const field=document.querySelector('.field');field.classList.remove('boss-shake');void field.offsetWidth;field.classList.add('boss-shake');setTimeout(()=>field.classList.remove('boss-shake'),650);st.textContent='💥 Блок сломан! Теперь заманивай босса в яму!';}
+  else{e.cracks=Math.min(3,e.cracks+1);st.textContent='Мимо! Подожди, пока босс приблизится к красному блоку.';}
+}
+function escapeTick(now){
+  const b=bossState;if(!b||phase!=='boss-escape'||b.ended)return;const e=b.escape,dt=Math.min(.035,(now-e.last)/1000);e.last=now;const targets=[420,300,180];const target=targets[Math.min(b.escapeStage,2)];
+  // Движение игрока, прыжок и настоящая проверка провала в яму.
+  if(escapeKeys.left)e.playerX-=205*dt;if(escapeKeys.right)e.playerX+=205*dt;e.playerX=Math.max(12,Math.min(588,e.playerX));
+  if(escapeKeys.jump&&e.onGround&&!e.jumpLock){e.playerVY=-390;e.onGround=false;e.jumpLock=true;}if(!escapeKeys.jump)e.jumpLock=false;
+  e.playerVY+=900*dt;e.playerY+=e.playerVY*dt;
+  const playerTile=Math.max(0,Math.min(11,Math.floor(e.playerX/50)));const playerSupported=e.tiles[playerTile];
+  if(playerSupported&&e.playerY>=450){e.playerY=450;e.playerVY=0;e.onGround=true;}else e.onGround=false;
+  if(e.playerY>625){escapeFail();return;}
+  // Боты бегут за игроком, но не управляют прохождением вместо него.
+  b.players.forEach((p,i)=>{if(p.bot&&p.alive){e.botXs[i]+=Math.sign(e.x-e.botXs[i])*Math.min(105*dt,Math.abs(e.x-e.botXs[i]));e.botYs[i]=450-Math.max(0,Math.sin(now/260+i)*22);}});
+  const speed=(b.type.id===2?155:b.type.id===1?132:110)*(1+b.escapeStage*.16);e.x+=e.vx*dt*(speed/112);
+  if(e.x<35){e.x=35;e.vx=Math.abs(e.vx);}if(e.x>565){e.x=565;e.vx=-Math.abs(e.vx);}
+  if(!e.bossFalling)e.y=390+Math.sin(now/190)*9;
+  // Если босс наступил на открытый участок, он проваливается. Это засчитывает ловушку.
+  const bossTile=Math.max(0,Math.min(11,Math.floor(e.x/50)));
+  if(e.activeHole===bossTile&&!e.bossFalling){e.bossFalling=true;e.bossVY=0;}
+  if(e.bossFalling){
+    e.bossVY+=850*dt;e.y+=e.bossVY*dt;
+    if(e.y>620){
+      e.bossFalling=false;
+      e.tiles[e.activeHole]=true;
+      e.activeHole=null;
+      e.escapeStage++;
+      if(e.escapeStage>=3){
+        b.ended=true;b.escapeWon=true;
+        st.textContent='🏆 Все три раунда пройдены! Босс повержен!';
+        escapeVictory();return;
+      }
+      // Следующий раунд: новая расстановка и более быстрая погоня.
+      e.x=520;e.y=390;e.vx=-112;e.bossVY=0;
+      e.playerX=85;e.playerY=450;e.playerVY=0;e.onGround=true;e.jumpLock=false;
+      e.tiles=Array(12).fill(true);e.cracks=0;e.speech=now;
+      e.stageStart=now;e.shake=0;
+      e.botXs=b.players.map((p,i)=>p.bot?120+i*24:null);
+      e.botYs=b.players.map(()=>450);
+      st.textContent='🔥 Раунд '+(e.escapeStage+1)+'/3! Босс стал быстрее — готовь следующую ловушку!';
+    }
+  }
+  clear();ctx.save();
+  // Старая тонкая серая рамка, как на присланном скриншоте.
+  ctx.strokeStyle='#858585';ctx.lineWidth=3;ctx.strokeRect(2,2,596,596);ctx.restore();
+  // Платформы с реальными провалами вместо декоративных блоков.
+  for(let i=0;i<12;i++){const x=i*50+2;if(e.tiles[i]){ctx.fillStyle='#343434';ctx.fillRect(x,470,46,42);ctx.strokeStyle='#777';ctx.lineWidth=2;ctx.strokeRect(x,470,46,42);ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(x+8,480);ctx.lineTo(x+34,500);ctx.stroke();}else{ctx.fillStyle='#080808';ctx.fillRect(x,470,46,130);ctx.strokeStyle='#b22';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+4,470);ctx.lineTo(x+18,485);ctx.lineTo(x+31,470);ctx.stroke();}}
+  // Блок-цель отмечен красным, пока ловушка не открыта.
+  if(e.activeHole===null){ctx.fillStyle='rgba(255,55,35,.22)';ctx.fillRect(target-25,462,50,56);ctx.strokeStyle='#e2553f';ctx.lineWidth=3;ctx.strokeRect(target-25,462,50,56);}
+  b.players.forEach((p,i)=>{if(!p.alive)return;if(p.bot){ball(e.botXs[i],e.botYs[i],i%4,1,1,1,18);}else if(i===0){ball(e.playerX,e.playerY,i%4,1,1,1,20);}else{ball(e.playerX-28*i,e.playerY,i%4,.9,1,1,18);}});
+  if(!e.bossFalling){ctx.save();ctx.fillStyle='#c7192e';ctx.beginPath();ctx.arc(e.x,e.y,38,0,Math.PI*2);ctx.fill();ctx.font='34px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.type.emoji,e.x,e.y);ctx.restore();}
+  ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='left';ctx.fillText('РАУНД '+(b.escapeStage+1)+'/3',18,34);ctx.fillText('Босс: '+b.type.name,18,60);ctx.font='14px system-ui';ctx.fillText(e.activeHole===null?'Нажми 💥 над красным блоком!':'Заманивай босса в открытую яму!',18,88);
+  if(e.activeHole===null&&Math.abs(e.x-target)<80){ctx.fillStyle='#ffec75';ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillText('СЕЙЧАС!',target,435);}
+  if(e.speech&&now-e.speech<1700){ctx.fillStyle='#fff';ctx.strokeStyle='#222';ctx.lineWidth=3;ctx.beginPath();ctx.rect(Math.max(12,e.x-150),Math.max(95,e.y-100),300,54);ctx.fill();ctx.stroke();ctx.fillStyle='#b00';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('ВЫ ДУМАЛИ, ЧТО ЭТО КОНЕЦ?!',Math.max(162,Math.min(438,e.x)),Math.max(122,e.y-70));}
+  anim=requestAnimationFrame(escapeTick);
+}
+function escapeFail(){const b=bossState;if(!b||phase!=='boss-escape')return;b.ended=true;cancelAnimationFrame(anim);document.getElementById('bossControls').style.display='none';document.querySelector('.field').classList.remove('boss-shake');window.onkeydown=window.onkeyup=null;escapeKeys={left:false,right:false,jump:false};document.querySelector('.field').classList.remove('boss-shake');phase='boss-escape-fail';ov.className='ov show';ov.innerHTML='<div style="font-size:42px">💀</div><h2>ТЫ УПАЛ В БЕЗДНУ!</h2><div>Погоня провалена. Попробуй ещё раз и не наступай в яму.</div><button id="escapeRetry">Повторить погоню</button><button class="alt" id="escapeMenu">В меню Boss Fight</button><button class="alt" id="escapeExit">В обычную игру</button>';document.getElementById('escapeRetry').onclick=()=>bossEscape();document.getElementById('escapeMenu').onclick=bossMenu;document.getElementById('escapeExit').onclick=setup;}
+function escapeVictory(){const b=bossState;if(!b)return;cancelAnimationFrame(anim);document.getElementById('bossControls').style.display='none';window.onkeydown=window.onkeyup=null;phase='boss-escape-win';let start=performance.now();function pixels(now){clear();const t=Math.min(1,(now-start)/1700);for(let i=0;i<95;i++){const x=300+Math.cos(i*2.4+now/180)*(35+t*230)*(i%4+1)/4;const y=260+Math.sin(i*1.7+now/160)*(35+t*190)*(i%5+1)/5;ctx.fillStyle=['#e22','#ffb52e','#fff','#7c3aed'][i%4];ctx.fillRect(x,y,5+(i%4),5+(i%4));}ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText('ТЫ ПОБЕДИЛ.',300,420);ctx.font='bold 24px system-ui';ctx.fillText('ИГРА СПАСЕНА!',300,458);if(now-start<2100){anim=requestAnimationFrame(pixels);}else{bossEnd(true);}}anim=requestAnimationFrame(pixels);}
+function bossRoundResult(){const b=bossState;if(!b||b.ended)return;if(!b.players.some(p=>p.alive)){b.ended=true;bossEnd(false);return;}b.players.forEach(p=>{if(p.alive){p.x=60+Math.random()*480;p.y=350+Math.random()*180;}});b.bx=300;b.by=100;bossRoundSetup();}
+function bossEnd(win){clearBossFightControls();
+  const b=bossState;if(!b)return;A.bossTheme(false);document.getElementById('bossControls').style.display='none';document.querySelector('.field').classList.remove('boss-shake');window.onkeydown=window.onkeyup=null;escapeKeys={left:false,right:false,jump:false};ok.style.display='none';cancelAnimationFrame(anim);phase='over';shopEl.className='shop';shopEl.innerHTML='';ok.disabled=true;st.textContent=win?'🏆 Босс повержен!':'Босс победил…';
+  if(win&&!b.invincible){profile.bossWins[b.type.id]=true;if(b.type.id===2&&b.players.some(p=>!p.bot&&p.life===1))profile.bossLastBreath=true;if(b.type.id===3&&b.players.filter(p=>!p.bot).length&&b.players.filter(p=>!p.bot).every(p=>(p.damageTaken||0)===0))profile.bossNoScratch=true;syncAchievementRewards();}
+  let h=win?'<div style="font-size:72px">🎉🏆🎉</div><h2 style="color:#2e9e5b">ПОБЕДА!</h2><div>Ты одолел босса: '+b.type.name+'!</div>'+(b.invincible?'<div class="panelnote">Тестовая победа с бессмертием — достижение не засчитано.</div>':'')+(win&&!b.invincible&&b.type.id===3&&b.players.filter(p=>!p.bot).length&&b.players.filter(p=>!p.bot).every(p=>(p.damageTaken||0)===0)?'<div class="panelnote">🏆 Достижение «Не царапины» получено!</div>':''):'<div style="font-size:64px">😡</div><h2 style="color:#e53935">БОСС ПОБЕДИЛ</h2><div>В следующий раз получится!</div>';
+  h+='<div class="arenaCard"><strong>'+b.type.emoji+' '+b.type.name+': '+b.hp+'/'+b.type.hp+' жизней</strong>'+b.players.map(p=>'<small>'+p.name+': '+p.life+'/'+(b.type.id===3?5:3)+' ❤️</small>').join('')+'</div><button id="bossAgain">Ещё раз</button><button class="alt" id="bossMenuBack">В меню Boss Fight</button><button class="alt" id="bossExit">В обычную игру</button>';
+  ov.className='ov show';ov.innerHTML=h;document.getElementById('bossAgain').onclick=startBoss;document.getElementById('bossMenuBack').onclick=bossMenu;document.getElementById('bossExit').onclick=setup;
+}
+document.getElementById('boss').onclick=bossMenu;
+document.getElementById('bossExitLive').onclick=()=>{ov.className='ov show';ov.innerHTML='<h2>Выйти из Boss Fight?</h2><div>Текущая битва будет завершена. Ты вернёшься в обычное меню игры.</div><button id="bossExitConfirm">Да, выйти</button><button class="alt" id="bossExitCancel">Остаться</button>';document.getElementById('bossExitConfirm').onclick=()=>{A.bossTheme(false);setup();};document.getElementById('bossExitCancel').onclick=()=>{ov.className='ov';if(phase==='boss-place')bossDraw();};};
+let profileAvatar='🔵';
+function readProfilePrefs(){try{const p=JSON.parse(localStorage.getItem('krugi3_profile_prefs')||'{}');profileAvatar=p.avatar||'🔵';window.profileDisplayName=p.name||'';}catch(e){profileAvatar='🔵';window.profileDisplayName='';}}
+readProfilePrefs();
+function openProfileEditor(){
+ const emojis=['🔵','🟢','🔴','🟣','🟡','⚫','🐱','🐸','🚀','👑','🎮','⭐'];
+ let chosen=profileAvatar;
+ const user=sb?null:null;
+ ov.className='ov show';
+ ov.innerHTML='<h2>👤 Редактор профиля</h2><div class="panelnote">Профиль игры. Фото/имя игрока можно изменить в кастомизации отдельно.</div><div style="font-size:48px" id="profileAvatarPreview">'+chosen+'</div><div class="row">'+emojis.map(e=>'<button class="alt" data-avatar="'+e+'">'+e+'</button>').join('')+'</div><label>Отображаемое имя<input id="profileDisplayName" maxlength="24" placeholder="Например, Игрок" value="'+(window.profileDisplayName||'').replace(/[<>&"']/g,'')+'"></label><div class="panelnote">Статус: '+(accountMode==='authenticated'?'Авторизован':'Гость · временный прогресс')+'</div><button id="saveProfilePrefs">Сохранить</button><button class="alt" id="profileBack">Назад</button>';
+ ov.querySelectorAll('[data-avatar]').forEach(b=>b.onclick=()=>{chosen=b.dataset.avatar;document.getElementById('profileAvatarPreview').textContent=chosen;});
+ document.getElementById('saveProfilePrefs').onclick=async()=>{
+  const name=document.getElementById('profileDisplayName').value.trim().replace(/[<>&"']/g,'').slice(0,24);
+  profileAvatar=chosen;window.profileDisplayName=name;
+  try{localStorage.setItem('krugi3_profile_prefs',JSON.stringify({avatar:profileAvatar,name}));}catch(e){}
+  if(accountMode==='authenticated'&&sb){const {error}=await sb.auth.updateUser({data:{display_name:name,avatar:profileAvatar}});if(error)console.warn('Metadata update:',error.message);}
+  setup();
+ };
+ document.getElementById('profileBack').onclick=setup;
+}
+function openGameSettings(){
+ ov.className='ov show';
+ ov.innerHTML='<h2>⚙️ Настройки</h2><div class="panelnote">Звуковые параметры</div><button id="settingsMusic">'+(A.music()?'🎵 Музыка: включена':'🎵 Музыка: выключена')+'</button><button id="settingsSound">'+(A.sound()?'🔊 Звуки: включены':'🔇 Звуки: выключены')+'</button><div class="panelnote">Управление и режим игры настраиваются в меню новой игры.</div><button class="alt" id="settingsAccount">👤 Аккаунт</button><button class="alt" id="settingsProfile">🪪 Редактор профиля</button><button class="alt" id="settingsBack">Назад</button>';
+ document.getElementById('settingsMusic').onclick=()=>{const v=A.music();document.getElementById('settingsMusic').textContent=v?'🎵 Музыка: включена':'🎵 Музыка: выключена';document.getElementById('mus').textContent=v?'🎵':'🎵✕';};
+ document.getElementById('settingsSound').onclick=()=>{const v=A.sound();document.getElementById('settingsSound').textContent=v?'🔊 Звуки: включены':'🔇 Звуки: выключены';document.getElementById('snd').textContent=v?'🔊':'🔇';};
+ document.getElementById('settingsAccount').onclick=showAccountWelcome;
+ document.getElementById('settingsProfile').onclick=openProfileEditor;
+ document.getElementById('settingsBack').onclick=setup;
+}
+function showAccountWelcome(message=''){
+  ov.className='ov show';
+  const cfgNote=SUPABASE_CONFIGURED?'Supabase настроен. Выбери провайдера для входа.':'Для включения входа сначала вставь URL проекта и публичный anon/publishable key Supabase в настройки в начале HTML.';
+  ov.innerHTML='<div style="font-size:38px">👤</div><h2>Аккаунт</h2><div>Гостевой прогресс живёт только в памяти приложения и исчезает после закрытия.</div>'+ (message?'<div class="panelnote">'+message+'</div>':'') +'<button id="guestStart">🎮 Продолжить как гость</button><div class="panelnote">'+cfgNote+'</div><button class="alt" id="yandexLogin">Войти через Яндекс ID</button><button class="alt" id="vkLogin">Войти через VK ID</button>';
+  document.getElementById('guestStart').onclick=async()=>{if(sb){await sb.auth.signOut();}accountMode='guest';resetGuestProfile();await loadProfile();setup();showUpdateReminder();};
+  const startOAuth=async provider=>{
+    if(!sb||!SUPABASE_CONFIGURED){showAccountWelcome('Supabase ещё не настроен: требуется проект, публичный ключ и конфигурация custom OAuth провайдера.');return;}
+    const {error}=await sb.auth.signInWithOAuth({provider,options:{redirectTo:location.href}});
+    if(error)showAccountWelcome('Ошибка запуска входа: '+error.message);
+  };
+  document.getElementById('yandexLogin').onclick=()=>startOAuth('custom:yandex');
+  document.getElementById('vkLogin').onclick=()=>showAccountWelcome('Вход через VK ID — скоро будет!');
+}
+async function bootAccount(){
+  load();
+  if(sb){
+    try{
+      const {data:{session}}=await sb.auth.getSession();
+      if(session?.user){accountMode='authenticated';await loadProfile();setup();showUpdateReminder();return;}
+    }catch(e){console.warn('Auth session check failed',e);}
+  }
+  accountMode='guest';resetGuestProfile();await loadProfile();showAccountWelcome();
+}
+function showUpdateReminder(){
+  // Напоминание показывается один раз при каждом запуске приложения; случайный пропуск убран.
+  ov.className='ov show';
+  ov.innerHTML='<div style="font-size:38px">📢</div><h2>Проверь обновления!</h2><div>Возможно, вышло новое обновление игры. Загляни в наш канал MAX, чтобы ничего не пропустить!</div><div class="row" style="width:100%;margin-top:8px"><button id="maxChannel">Перейти в канал MAX</button><button class="alt" id="later">Позже</button></div><div class="panelnote">Новые версии игры публикуются в нашем канале</div>';
+  document.getElementById('maxChannel').onclick=()=>{
+    window.open('https://max.ru/join/X83BN-zrK8Kp6zwVKDqV9R7CXuDDCu60Uez3s_0x5Vw','_blank');
+    setup();
+  };
+  document.getElementById('later').onclick=setup;
+}
+
+/* ================= ПРОТОКОЛ X: временные секретные читы ================= */
+(()=>{
+ const order=[2,5,1,6,3,4], spots=[[16,22],[78,18],[50,43],[22,77],[82,73],[50,91]];
+ let step=0, active=false, infinite=false, immortal=false, panel=null, launcher=null;
+ const field=document.querySelector('.field'),layer=document.createElement('div');
+ layer.id='protocolXLayer';layer.style.cssText='position:absolute;inset:0;z-index:800;pointer-events:none;';field.appendChild(layer);
+ const buttons=[];
+ function makeButton(i,x,y){const b=document.createElement('button');b.type='button';b.textContent='';b.setAttribute('aria-label','');b.title='';b.style.cssText=`position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);width:28px;height:28px;min-width:28px;padding:0;border-radius:50%;background:transparent;color:transparent;border:1px solid transparent;box-shadow:none;opacity:0;pointer-events:auto;touch-action:manipulation;z-index:2;transition:background .12s,border-color .12s,opacity .12s;`;layer.appendChild(b);return b;}
+ function tintButton(b,color){b.style.background=color==='green'?'rgba(35,205,95,.58)':'rgba(235,45,45,.58)';b.style.borderColor=color==='green'?'rgba(75,255,135,.8)':'rgba(255,90,90,.8)';b.style.opacity='.9';}
+ function resetButtonTint(b){b.style.background='transparent';b.style.borderColor='transparent';b.style.opacity='0';}
+ function say(t){if(st)st.textContent=t;}
+
+ function refresh(){if(infinite&&coins.length)coins=coins.map(()=>999999);if(typeof upd==='function')upd();if(phase==='boss-fight'&&bossState)renderBossShop(bossState);}
+ function openSecret(){
+  if(panel){panel.remove();}panel=document.createElement('div');panel.className='ov show';panel.style.zIndex='1500';
+  panel.innerHTML=`<button id="xTopClose" aria-label="Закрыть меню" title="Закрыть" style="position:absolute;right:12px;top:12px;width:38px;min-width:38px;height:38px;padding:0;border-radius:50%;font-size:24px;line-height:1;background:#242424;color:#fff;border:1px solid #666;">×</button><h2>PROTOCOL X</h2><div style="font-weight:800;letter-spacing:2px">CHEAT CONTROL CENTER</div><div class="panelnote">Временные читы этой вкладки. После перезагрузки всё вернётся к обычному состоянию.</div>
+  <button id="xUnlock">🔓 Разблокировать всё</button>
+  <button id="xInfinite">🪙 БЕСКОНЕЧНЫЕ МОНЕТЫ: ВЫКЛ.</button>
+  <button id="xMoney">💰 Добавить 500 монет</button>
+  <button id="xImmortal">❤️ БЕССМЕРТИЕ: ВЫКЛ.</button>
+  <div class="arenaCard" style="text-align:left"><strong>🔵 Размер шариков: <span id="xSizeValue">100%</span></strong><input id="xSize" type="range" min="50" max="200" step="10" value="100" style="width:100%"><small>От маленьких до огромных. Применяется к следующим размещаемым шарикам.</small></div>
+  <button id="xReset" class="alt">↩ Сбросить читы</button><button id="xClose" class="alt">Закрыть</button>`;
+  document.body.appendChild(panel);
+  panel.querySelector('#xUnlock').onclick=()=>{cheatUnlockAll=true;panel.querySelector('#xUnlock').textContent='✓ ВСЁ ВРЕМЕННО РАЗБЛОКИРОВАНО';say('✕ PROTOCOL X: временное открытие всего активировано!');};
+  panel.querySelector('#xInfinite').onclick=()=>{infinite=!infinite;panel.querySelector('#xInfinite').textContent='🪙 БЕСКОНЕЧНЫЕ МОНЕТЫ: '+(infinite?'ВКЛ.':'ВЫКЛ.');refresh();say(infinite?'🪙 Бесконечные монеты включены':'Бесконечные монеты выключены');};
+  panel.querySelector('#xMoney').onclick=()=>{if(phase==='boss-fight')bossCoins+=500;else coins=coins.map(c=>c+500);refresh();say('💰 Добавлено 500 временных монет!');};
+  panel.querySelector('#xImmortal').onclick=()=>{immortal=!immortal;if(bossState)bossState.invincible=immortal;bossCfg.invincible=immortal;panel.querySelector('#xImmortal').textContent='❤️ БЕССМЕРТИЕ: '+(immortal?'ВКЛ.':'ВЫКЛ.');say(immortal?'❤️ Бессмертие включено для Boss Fight':'Бессмертие выключено');};
+  const size=panel.querySelector('#xSize');size.value=Math.round(cheatBallScale*100);panel.querySelector('#xSizeValue').textContent=size.value+'%';size.oninput=()=>{cheatBallScale=Number(size.value)/100;panel.querySelector('#xSizeValue').textContent=size.value+'%';say('🔵 Размер шариков: '+size.value+'%');};
+  panel.querySelector('#xReset').onclick=()=>{infinite=false;immortal=false;cheatUnlockAll=false;cheatBallScale=1;syncAchievementRewards();if(bossState)bossState.invincible=false;bossCfg.invincible=false;refresh();panel.remove();panel=null;say('Читы ПРОТОКОЛА X сброшены.');openSecret();};
+  const closePanel=()=>{if(panel){panel.remove();panel=null;}};
+  panel.querySelector('#xClose').onclick=closePanel;
+  panel.querySelector('#xTopClose').onclick=closePanel;
+ }
+ function showLauncher(){if(launcher)return;launcher=document.createElement('button');launcher.type='button';launcher.textContent='X';launcher.title='Открыть ПРОТОКОЛ X';launcher.setAttribute('aria-label','Открыть ПРОТОКОЛ X');launcher.style.cssText='position:fixed;top:12px;right:12px;z-index:99999;width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#7c3aed,#312e81);color:#fff;border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 14px rgba(0,0,0,.55);opacity:1;font-size:18px;font-weight:900;line-height:1;touch-action:manipulation;cursor:pointer;';launcher.addEventListener('click',openSecret);document.body.appendChild(launcher);}
+ spots.forEach((p,i)=>{const b=makeButton(i,...p);buttons.push(b);b.addEventListener('click',()=>{if(active)return;if(i===order[step]-1){step++;tintButton(b,'green');if(step===order.length){active=true;resetSequence();showLauncher();openSecret();say('✕ Комбинация принята. ПРОТОКОЛ X активирован без PIN-кода!');}}else{step=0;buttons.forEach(q=>tintButton(q,'red'));say('Неверная последовательность! Все кнопки покраснели. Попробуй снова.');setTimeout(()=>{if(!active)buttons.forEach(resetButtonTint);},550);}});});
+ 
+ const originalUpd=upd;upd=function(){if(infinite&&coins.length)coins=coins.map(()=>999999);return originalUpd.apply(this,arguments);};
+})();
+/* ================= конец ПРОТОКОЛА X ================= */
+
+bootAccount();
+</script>
+</body>
+</html>
